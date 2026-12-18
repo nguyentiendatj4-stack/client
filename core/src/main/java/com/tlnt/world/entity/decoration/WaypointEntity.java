@@ -34,6 +34,10 @@ public final class WaypointEntity extends GameObject {
    public BoxCollider collider;
    public final Rectangle bounds = new Rectangle();
    public final Vector3 unprojectTemp = new Vector3();
+   private final Vector3 tmpMapMin = new Vector3();
+   private final Vector3 tmpMapMax = new Vector3();
+   private final Vector3 tmpTopPos = new Vector3();
+   private final Vector3 tmpBottomPos = new Vector3();
    public final float[] renderData;
    public boolean pressed;
    public int touchPointer;
@@ -96,60 +100,62 @@ public final class WaypointEntity extends GameObject {
       float[] data = this.renderData;
       Rectangle rect = this.bounds;
       int cond;
-      if (PlayerEntity.getInstance() != null && !(this.getPosition().dst(PlayerEntity.getInstance().getPosition()) > 5.0F)) {
+      if (PlayerEntity.getInstance() != null && !(this.getPosition().dst(PlayerEntity.getInstance().getPosition()) > 6.5F)) {
          ctx.useWorldCamera();
-         float zoom = ctx.getCurrentZoom();
-         float boxW = this.POOL.width / zoom;
-         float boxH = this.POOL.height / zoom;
-         float pad = 30.0F / zoom;
-         float labelX = 300.0F / zoom;
-         boxW = Math.max(boxW + pad * 2.0F, labelX);
-         boxH += pad * 2.0F;
-         pad = ((LoginScreen)this.getScreen()).editorViewport.getMapWidth();
-         labelX = ((LoginScreen)this.getScreen()).editorViewport.getMapHeight();
-         Vector3 topPos = new Vector3(0.0F, 0.0F, 0.0F);
-         Vector3 bottomRight = new Vector3(pad / 100.0F, labelX / 100.0F, 0.0F);
+         float scale = com.tlnt.core.HudLayoutConfig.waypointButtonScale;
+         // Size in HUD logical coordinates (1920x1080) instead of dividing by world zoom so mobile phones
+         // (zoom ~1.9) never shrink the portal button to an unreadable tiny pill!
+         float fontSize = 28.0F * scale;
+         float textRatio = fontSize / Math.max(1.0F, this.owner);
+         float padX = 36.0F * scale;
+         float padY = 24.0F * scale;
+         float minW = 290.0F * scale;
+         float minH = 88.0F * scale;
+         float boxW = Math.max(this.POOL.width * textRatio + padX * 2.0F, minW);
+         float boxH = Math.max(this.POOL.height * textRatio + padY * 2.0F, minH);
+
+         float mapW = ((LoginScreen)this.getScreen()).editorViewport.getMapWidth();
+         float mapH = ((LoginScreen)this.getScreen()).editorViewport.getMapHeight();
+         Vector3 topPos = this.tmpMapMin.set(0.0F, 0.0F, 0.0F);
+         Vector3 bottomRight = this.tmpMapMax.set(mapW / 100.0F, mapH / 100.0F, 0.0F);
          ctx.worldToHud(topPos);
          ctx.worldToHud(bottomRight);
-         labelX = Math.min(topPos.x, bottomRight.x);
-         float maxX = Math.max(topPos.x, bottomRight.x);
-         float minY = Math.min(topPos.y, bottomRight.y);
-         pad = Math.max(topPos.y, bottomRight.y);
-         topPos = new Vector3(this.getPosition().x, this.getPosition().y + this.body.getBoundsRect().height / 2.0F, 0.0F);
-         Vector3 bottomPos = new Vector3(this.getPosition().x, this.getPosition().y - this.body.getBoundsRect().height / 2.0F, 0.0F);
+         float minX = Math.max(0.0F, Math.min(topPos.x, bottomRight.x));
+         float maxX = Math.min((float)com.tlnt.engine.WorldConfig.VIEWPORT_WIDTH, Math.max(topPos.x, bottomRight.x));
+         float minY = Math.max(0.0F, Math.min(topPos.y, bottomRight.y));
+         float maxY = Math.min((float)com.tlnt.engine.WorldConfig.VIEWPORT_HEIGHT, Math.max(topPos.y, bottomRight.y));
+         topPos = this.tmpTopPos.set(this.getPosition().x, this.getPosition().y + this.body.getBoundsRect().height / 2.0F, 0.0F);
+         Vector3 bottomPos = this.tmpBottomPos.set(this.getPosition().x, this.getPosition().y - this.body.getBoundsRect().height / 2.0F, 0.0F);
          ctx.worldToHud(topPos);
          ctx.worldToHud(bottomPos);
-         labelX = labelX + boxW / 2.0F + 10.0F;
-         maxX = maxX - boxW / 2.0F - 10.0F;
-         labelX = MathUtils.clamp(topPos.x, labelX, maxX);
-         if (topPos.y + boxH + 10.0F <= pad) {
-            cond = 1;
-         } else {
-            cond = 0;
-         }
-
-         int fitsAbove = cond;
-         int fitsBelow = bottomPos.y - boxH - 10.0F >= minY ? 1 : 0;
+         float clampMinX = minX + boxW / 2.0F + 14.0F;
+         float clampMaxX = maxX - boxW / 2.0F - 14.0F;
+         float labelX = clampMinX <= clampMaxX ? MathUtils.clamp(topPos.x, clampMinX, clampMaxX) : (minX + maxX) * 0.5F;
+         int fitsAbove = topPos.y + boxH + 14.0F <= maxY ? 1 : 0;
+         int fitsBelow = bottomPos.y - boxH - 14.0F >= minY ? 1 : 0;
          float labelY;
          if (fitsAbove == 0 && fitsBelow != 0) {
-            maxX = minY + boxH + 10.0F;
-            pad -= 10.0F;
-            labelY = MathUtils.clamp(bottomPos.y, maxX, pad) - boxH / 2.0F;
+            float lo = minY + boxH + 14.0F;
+            float hi = maxY - 14.0F;
+            labelY = (lo <= hi ? MathUtils.clamp(bottomPos.y, lo, hi) : (minY + maxY) * 0.5F) - boxH / 2.0F;
          } else {
-            maxX = minY + 10.0F;
-            pad = pad - boxH - 10.0F;
-            labelY = MathUtils.clamp(topPos.y, maxX, pad) + boxH / 2.0F;
+            float lo = minY + 14.0F;
+            float hi = maxY - boxH - 14.0F;
+            labelY = (lo <= hi ? MathUtils.clamp(topPos.y, lo, hi) : (minY + maxY) * 0.5F) + boxH / 2.0F;
          }
 
-         rect.set(labelX - boxW / 2.0F, labelY - boxH / 2.0F, boxW, boxH);
+         // Generous +10px touch padding on all sides for reliable thumb taps on phones
+         float hitPad = 10.0F;
+         rect.set(labelX - boxW / 2.0F - hitPad, labelY - boxH / 2.0F - hitPad, boxW + hitPad * 2.0F, boxH + hitPad * 2.0F);
          data[0] = labelX;
          data[1] = labelY;
          data[2] = boxW;
          data[3] = boxH;
-         data[4] = zoom;
+         data[4] = fontSize;
          ctx.usePreviousCamera();
          cond = 1;
       } else {
+         rect.set(0.0F, 0.0F, 0.0F, 0.0F);
          cond = 0;
       }
 
@@ -158,15 +164,16 @@ public final class WaypointEntity extends GameObject {
          float drawY = this.renderData[1];
          float drawW = this.renderData[2];
          float drawH = this.renderData[3];
-         float drawZoom = this.renderData[4];
+         float drawFontSize = this.renderData[4];
          ctx.useHudCamera();
          if (this.pressed) {
-            drawW -= 5.0F;
-            drawH -= 5.0F;
+            drawW -= 6.0F;
+            drawH -= 6.0F;
          }
 
          ctx.drawNinePatch(this.backgroundPatch, drawX, drawY, drawW, drawH, Anchor.CENTER);
-         ctx.drawText(FontManager.PLAIN_FONT, this.movementComponent, drawX, drawY, Anchor.CENTER, this.owner / drawZoom, Color.WHITE);
+         ctx.drawTextRgba(FontManager.DEFAULT_FONT, this.movementComponent, drawX + 1.5F, drawY - 1.5F, Anchor.CENTER, drawFontSize, 0.14F, 0.06F, 0.02F, 0.85F);
+         ctx.drawText(FontManager.DEFAULT_FONT, this.movementComponent, drawX, drawY, Anchor.CENTER, drawFontSize, Color.WHITE);
          ctx.usePreviousCamera();
       }
    }

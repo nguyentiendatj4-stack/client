@@ -18,21 +18,30 @@ public final class MountData {
    public final IntSet unlockedSkins = new IntSet();
 
    // Server-computed mount stats displayed in the "Thuộc tính" sub-tab
-   public long hp = 365L;
-   public long mp = 240L;
-   public long atk = 107L;
-   public long atkMob = 76L;
-   public long crit = 38L;
-   public long critDmg = 6L;
-   public long armor = 29L;
-   public long armorPen = 26L;
-   public long moveSpeed = 95L;
+   public long hp = 0L;
+   public long mp = 0L;
+   public long atk = 0L;
+   public long atkMob = 0L;
+   public long crit = 0L;
+   public long critDmg = 0L;
+   public long armor = 0L;
+   public long armorPen = 0L;
+   public long moveSpeed = 0L;
+
+   /** Whether the Mount feature itself is unlocked via main quest progression (synced from server op 101 sub 0). */
+   public boolean unlocked = false;
+   /** Main quest ID that must be completed to unlock the Mount feature (default: NV 11). */
+   public int unlockRequiredQuestId = MountCatalog.UNLOCK_REQUIRED_QUEST_ID;
 
    public boolean synced;
    public int version;
 
    public MountData() {
       this.unlockedSkins.add(1);
+   }
+
+   public boolean isFeatureUnlocked() {
+      return this.synced && this.unlocked;
    }
 
    public boolean isUnlocked(int skinId) {
@@ -55,6 +64,17 @@ public final class MountData {
       }
       this.unlockedSkins.clear();
       this.unlockedSkins.add(1);
+      this.hp = 0L;
+      this.mp = 0L;
+      this.atk = 0L;
+      this.atkMob = 0L;
+      this.crit = 0L;
+      this.critDmg = 0L;
+      this.armor = 0L;
+      this.armorPen = 0L;
+      this.moveSpeed = 0L;
+      this.unlocked = false;
+      this.unlockRequiredQuestId = MountCatalog.UNLOCK_REQUIRED_QUEST_ID;
       this.synced = false;
       this.version++;
    }

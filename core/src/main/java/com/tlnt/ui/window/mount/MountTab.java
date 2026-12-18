@@ -66,6 +66,10 @@ public final class MountTab extends GamePanel {
    private static final Color DISABLED_TINT = new Color(0.70F, 0.68F, 0.64F, 1.0F);
    private static final Color COST_YELLOW = new Color(1.0F, 0.92F, 0.58F, 1.0F);
    private static final Color DIVIDER = new Color(0.62F, 0.43F, 0.23F, 0.28F);
+   private static final Color LOCK_BANNER_BG = new Color(0.28F, 0.16F, 0.08F, 0.94F);
+   private static final Color LOCK_NOTICE_BG = new Color(0.93F, 0.85F, 0.72F, 0.92F);
+   private static final Color SUBTAB_LOCKED_FILL = new Color(0.84F, 0.80F, 0.73F, 0.88F);
+   private static final Color SUBTAB_LOCKED_TEXT = new Color(0.50F, 0.44F, 0.37F, 0.90F);
 
    private final NinePatchAsset panelBg;
    private final NinePatchAsset slotNormalBg;
@@ -91,6 +95,7 @@ public final class MountTab extends GamePanel {
    private int loadedPreviewSkinId = -1;
    private boolean previewRunning = false;
    private int lastSyncedVersion = -1;
+   private int lastQuestId = -1;
 
    public MountTab(RenderContext ctx) {
       super(ctx);
@@ -112,6 +117,9 @@ public final class MountTab extends GamePanel {
       // Quick Ride / Dismount button in top-right of preview stage (with generous inner margin)
       this.quickRideBtn = new ActionPillButton(ctx, "Cưỡi thú", "Phím M", () -> {
          MountData md = GameState.mountData;
+         if (!md.isFeatureUnlocked()) {
+            return;
+         }
          byte nextMode = md.mode == MountCatalog.MODE_RIDE ? MountCatalog.MODE_REST : MountCatalog.MODE_RIDE;
          ServerPacketSender.getInstance().sendMountSetMode(nextMode);
       });
@@ -120,6 +128,9 @@ public final class MountTab extends GamePanel {
 
       // Preview Motion toggle in top-left of preview stage (Idle vs Gallop/Fly)
       this.previewAnimBtn = new ActionPillButton(ctx, "Chạy thử", "Động tác", () -> {
+         if (!GameState.mountData.isFeatureUnlocked()) {
+            return;
+         }
          this.previewRunning = !this.previewRunning;
          this.applyPreviewAnimation();
       });
@@ -128,6 +139,9 @@ public final class MountTab extends GamePanel {
 
       // Selected gear upgrade action button (sits cleanly above the 4 gear slots)
       this.gearUpgradeBtn = new ActionPillButton(ctx, "Cường hóa", "17.500 Vàng", () -> {
+         if (!GameState.mountData.isFeatureUnlocked()) {
+            return;
+         }
          ServerPacketSender.getInstance().sendMountUpgradeGear(this.selectedGearSlot);
       });
       this.gearUpgradeBtn.setBounds(LEFT_W - 160.0F, 128.0F, 140.0F, 48.0F);
@@ -144,6 +158,9 @@ public final class MountTab extends GamePanel {
          slotBtn.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
+               if (!GameState.mountData.isFeatureUnlocked()) {
+                  return;
+               }
                AudioManager.playSound("click", null);
                MountTab.this.selectedGearSlot = slotIdx;
                MountTab.this.updateLeftActionButtons();
@@ -165,6 +182,9 @@ public final class MountTab extends GamePanel {
          btn.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
+               if (!GameState.mountData.isFeatureUnlocked()) {
+                  return;
+               }
                AudioManager.playSound("click", null);
                if (MountTab.this.activeSubTab != tabIdx) {
                   MountTab.this.activeSubTab = tabIdx;
@@ -188,6 +208,9 @@ public final class MountTab extends GamePanel {
 
       // Footer train/feed EXP button (shown on "Thuộc tính" sub-tab)
       this.trainFeedBtn = new ActionPillButton(ctx, "Luyện cấp Linh thú", "5.000 Vàng", () -> {
+         if (!GameState.mountData.isFeatureUnlocked()) {
+            return;
+         }
          ServerPacketSender.getInstance().sendMountFeed();
       });
       this.trainFeedBtn.setBounds(RIGHT_X + RIGHT_W / 2.0F - 140.0F, 22.0F, 280.0F, 54.0F);
@@ -208,6 +231,11 @@ public final class MountTab extends GamePanel {
    @Override
    public void refresh() {
       this.lastSyncedVersion = GameState.mountData.version;
+      this.lastQuestId = GameState.tutorialState != null ? GameState.tutorialState.questId : 0;
+      if (!GameState.mountData.isFeatureUnlocked()) {
+         this.previewSkinId = -1;
+         this.previewRunning = false;
+      }
       this.syncPreviewSkeleton();
       this.updateLeftActionButtons();
       this.rebuildRightContent();
@@ -215,39 +243,83 @@ public final class MountTab extends GamePanel {
 
    @Override
    public void onUpdate(float delta) {
-      if (this.lastSyncedVersion != GameState.mountData.version) {
+      int curQuest = GameState.tutorialState != null ? GameState.tutorialState.questId : 0;
+      if (this.lastSyncedVersion != GameState.mountData.version || this.lastQuestId != curQuest) {
          this.refresh();
       }
    }
 
    private int displayedSkinId() {
+      if (!GameState.mountData.isFeatureUnlocked()) {
+         return 1;
+      }
       return this.previewSkinId > 0 ? this.previewSkinId : GameState.mountData.activeSkinId;
    }
 
    private void syncPreviewSkeleton() {
+      boolean unlocked = GameState.mountData.isFeatureUnlocked();
       int skinId = this.displayedSkinId();
       MountCatalog.SkinDef def = MountCatalog.skin(skinId);
       this.previewActor.skeletonScale.set(def.uiScale, def.uiScale);
+      if (unlocked) {
+         this.previewActor.setColor(Color.WHITE);
+      } else {
+         this.previewActor.setColor(0.32F, 0.28F, 0.25F, 0.90F);
+      }
       if (this.loadedPreviewSkinId != skinId) {
          this.loadedPreviewSkinId = skinId;
          this.previewActor.pendingLoadState.clear();
          this.previewActor.skeletonHashCode = 0;
          this.previewActor.loadSkeleton(def.skeletonPath, def.skinName);
          this.applyPreviewAnimation();
+      } else if (!unlocked && this.previewRunning) {
+         this.previewRunning = false;
+         this.applyPreviewAnimation();
       }
    }
 
    private void applyPreviewAnimation() {
+      boolean unlocked = GameState.mountData.isFeatureUnlocked();
       MountCatalog.SkinDef def = MountCatalog.skin(this.displayedSkinId());
-      String anim = this.previewRunning ? (def.flying ? "fly" : "run") : "idle";
-      this.previewActor.playAnimation(anim, true, this.previewRunning ? 1.08F : 1.0F);
+      boolean run = unlocked && this.previewRunning;
+      String anim = run ? (def.flying ? "fly" : "run") : "idle";
+      this.previewActor.playAnimation(anim, true, run ? 1.08F : 1.0F);
       if (this.previewAnimBtn != null) {
-         this.previewAnimBtn.setLabels(this.previewRunning ? "Đứng yên" : (def.flying ? "Bay thử" : "Chạy thử"), "Động tác");
+         if (!unlocked) {
+            this.previewAnimBtn.setLabels("Đã khóa", "Linh thú");
+            this.previewAnimBtn.setDisabled(true);
+         } else {
+            this.previewAnimBtn.setLabels(run ? "Đứng yên" : (def.flying ? "Bay thử" : "Chạy thử"), "Động tác");
+            this.previewAnimBtn.setDisabled(false);
+         }
       }
    }
 
    private void updateLeftActionButtons() {
       MountData md = GameState.mountData;
+      boolean unlocked = md.isFeatureUnlocked();
+      int reqQuest = md.unlockRequiredQuestId > 0 ? md.unlockRequiredQuestId : MountCatalog.UNLOCK_REQUIRED_QUEST_ID;
+
+      for (int i = 0; i < this.gearSlots.length; i++) {
+         this.gearSlots[i].setDisabled(!unlocked);
+      }
+      for (int i = 0; i < this.subTabButtons.length; i++) {
+         this.subTabButtons[i].setDisabled(!unlocked);
+      }
+
+      if (!unlocked) {
+         this.quickRideBtn.setLabels("Đã khóa", "Xong NV " + reqQuest);
+         this.quickRideBtn.setDisabled(true);
+         this.previewAnimBtn.setLabels("Đã khóa", "Linh thú");
+         this.previewAnimBtn.setDisabled(true);
+         this.gearUpgradeBtn.setLabels("Đã khóa", "Xong NV " + reqQuest);
+         this.gearUpgradeBtn.setDisabled(true);
+         this.trainFeedBtn.setLabels("Đã khóa", "Xong NV " + reqQuest);
+         this.trainFeedBtn.setDisabled(true);
+         return;
+      }
+
+      this.applyPreviewAnimation();
       if (md.mode == MountCatalog.MODE_RIDE) {
          this.quickRideBtn.setLabels("Xuống thú", "Phím M");
          this.quickRideBtn.setDisabled(false);
@@ -278,6 +350,17 @@ public final class MountTab extends GamePanel {
 
    private void rebuildRightContent() {
       this.rightListTable.clear();
+      MountData md = GameState.mountData;
+      float rowW = RIGHT_W - 44.0F;
+
+      if (!md.isFeatureUnlocked()) {
+         this.trainFeedBtn.setVisible(false);
+         this.rightScroll.setBounds(RIGHT_X + 18.0F, 20.0F, RIGHT_W - 36.0F, PANEL_H - 98.0F);
+         MountLockedPanel lockedPanel = new MountLockedPanel(super.renderContext, md);
+         this.rightListTable.add(lockedPanel).size(rowW, 498.0F).row();
+         return;
+      }
+
       boolean showFooter = this.activeSubTab == 0;
       this.trainFeedBtn.setVisible(showFooter);
       if (showFooter) {
@@ -286,9 +369,7 @@ public final class MountTab extends GamePanel {
          this.rightScroll.setBounds(RIGHT_X + 18.0F, 20.0F, RIGHT_W - 36.0F, PANEL_H - 98.0F);
       }
 
-      MountData md = GameState.mountData;
       MountCatalog.SkinDef activeSkin = MountCatalog.skin(md.activeSkinId);
-      float rowW = RIGHT_W - 44.0F;
 
       if (this.activeSubTab == 0) {
          // Sub-tab 0: Thuộc tính
@@ -361,6 +442,8 @@ public final class MountTab extends GamePanel {
       super.renderContext.drawNinePatch(this.panelBg, x + RIGHT_X, y, RIGHT_W, PANEL_H, Anchor.BOTTOM_LEFT);
 
       MountData md = GameState.mountData;
+      boolean unlocked = md.isFeatureUnlocked();
+      int reqQuest = md.unlockRequiredQuestId > 0 ? md.unlockRequiredQuestId : MountCatalog.UNLOCK_REQUIRED_QUEST_ID;
       MountCatalog.SkinDef shownSkin = MountCatalog.skin(this.displayedSkinId());
 
       // 2. Left Header: Title + Subtitle Pill
@@ -371,29 +454,36 @@ public final class MountTab extends GamePanel {
       float pillH = 34.0F;
       float pillX = x + (LEFT_W - pillW) / 2.0F;
       float pillY = y + 522.0F;
-      super.renderContext.getShapeDrawer().drawFilledRectangle(pillX, pillY, pillW, pillH, PILL_BG);
+      super.renderContext.getShapeDrawer().drawFilledRectangle(pillX, pillY, pillW, pillH, unlocked ? PILL_BG : LOCK_BANNER_BG);
       super.renderContext.getShapeDrawer().drawRectangle(pillX, pillY, pillW, pillH, PILL_BORDER, 2.0F);
-      String subtitleStr = shownSkin.name + " • " + shownSkin.subtitle;
-      if (this.previewSkinId > 0 && this.previewSkinId != md.activeSkinId) {
+      String subtitleStr;
+      if (!unlocked) {
+         subtitleStr = "[Chưa mở khóa] " + shownSkin.name;
+      } else if (this.previewSkinId > 0 && this.previewSkinId != md.activeSkinId) {
          subtitleStr = "[Xem thử] " + shownSkin.name;
+      } else {
+         subtitleStr = shownSkin.name + " • " + shownSkin.subtitle;
       }
       super.renderContext.drawText(FontManager.PLAIN_FONT, subtitleStr,
-            x + LEFT_W / 2.0F, pillY + pillH / 2.0F, Anchor.CENTER, 16.5F, Color.WHITE);
+            x + LEFT_W / 2.0F, pillY + pillH / 2.0F, Anchor.CENTER, 16.5F, unlocked ? Color.WHITE : GOLD_BADGE);
 
       // 3. Level + EXP Progress Bar
       float barX = x + 132.0F;
       float barW = 336.0F;
       float expY = y + 484.0F;
-      super.renderContext.drawTextColorName(FontManager.PLAIN_FONT, "Cấp: " + md.level,
+      super.renderContext.drawTextColorName(FontManager.PLAIN_FONT, unlocked ? ("Cấp: " + md.level) : "Cấp: --",
             x + 28.0F, expY + 11.0F, Anchor.MIDDLE_LEFT, 20.0F, INK_TITLE);
       super.renderContext.drawTextureSized(this.barTrackTex, barX, expY, barW, 22.0F, Anchor.BOTTOM_LEFT);
-      float expRatio = md.level >= MountCatalog.MAX_LEVEL ? 1.0F
-            : (md.maxExp <= 0L ? 0.0F : Math.min(1.0F, Math.max(0.0F, (float) md.exp / (float) md.maxExp)));
-      if (expRatio > 0.005F) {
-         float fillW = (barW - 6.0F) * expRatio;
-         super.renderContext.drawTextureSized(this.expFillTex, barX + 3.0F, expY + 3.0F, fillW, 16.0F, Anchor.BOTTOM_LEFT);
+      if (unlocked) {
+         float expRatio = md.level >= MountCatalog.MAX_LEVEL ? 1.0F
+               : (md.maxExp <= 0L ? 0.0F : Math.min(1.0F, Math.max(0.0F, (float) md.exp / (float) md.maxExp)));
+         if (expRatio > 0.005F) {
+            float fillW = (barW - 6.0F) * expRatio;
+            super.renderContext.drawTextureSized(this.expFillTex, barX + 3.0F, expY + 3.0F, fillW, 16.0F, Anchor.BOTTOM_LEFT);
+         }
       }
-      String expText = md.level >= MountCatalog.MAX_LEVEL ? "TỐI ĐA" : formatNum(md.exp) + " / " + formatNum(md.maxExp);
+      String expText = !unlocked ? "Chưa mở khóa"
+            : (md.level >= MountCatalog.MAX_LEVEL ? "TỐI ĐA" : formatNum(md.exp) + " / " + formatNum(md.maxExp));
       super.renderContext.drawText(FontManager.PLAIN_FONT, expText,
             barX + barW / 2.0F, expY + 11.0F, Anchor.CENTER, 14.0F, EXP_BAR_TEXT);
 
@@ -402,13 +492,16 @@ public final class MountTab extends GamePanel {
       super.renderContext.drawTextColorName(FontManager.PLAIN_FONT, "Thể lực:",
             x + 28.0F, staY + 10.0F, Anchor.MIDDLE_LEFT, 19.0F, INK_TITLE);
       super.renderContext.drawTextureSized(this.barTrackTex, barX, staY, barW, 20.0F, Anchor.BOTTOM_LEFT);
-      float staRatio = md.maxStamina <= 0 ? 0.0F : Math.min(1.0F, Math.max(0.0F, (float) md.stamina / (float) md.maxStamina));
-      if (staRatio > 0.005F) {
-         float fillW = (barW - 6.0F) * staRatio;
-         super.renderContext.getShapeDrawer().drawFilledRectangle(barX + 3.0F, staY + 3.0F, fillW, 14.0F, STAMINA_FILL);
-         super.renderContext.getShapeDrawer().drawFilledRectangle(barX + 3.0F, staY + 11.0F, fillW, 5.0F, STAMINA_HIGHLIGHT);
+      if (unlocked) {
+         float staRatio = md.maxStamina <= 0 ? 0.0F : Math.min(1.0F, Math.max(0.0F, (float) md.stamina / (float) md.maxStamina));
+         if (staRatio > 0.005F) {
+            float fillW = (barW - 6.0F) * staRatio;
+            super.renderContext.getShapeDrawer().drawFilledRectangle(barX + 3.0F, staY + 3.0F, fillW, 14.0F, STAMINA_FILL);
+            super.renderContext.getShapeDrawer().drawFilledRectangle(barX + 3.0F, staY + 11.0F, fillW, 5.0F, STAMINA_HIGHLIGHT);
+         }
       }
-      super.renderContext.drawText(FontManager.PLAIN_FONT, md.stamina + " / " + md.maxStamina,
+      String staText = unlocked ? (md.stamina + " / " + md.maxStamina) : ("-- / " + md.maxStamina);
+      super.renderContext.drawText(FontManager.PLAIN_FONT, staText,
             barX + barW / 2.0F, staY + 10.0F, Anchor.CENTER, 13.5F, EXP_BAR_TEXT);
 
       // 5. Center Preview Stage Inset Frame
@@ -419,16 +512,35 @@ public final class MountTab extends GamePanel {
       int gLv = md.gearLevels[this.selectedGearSlot];
       super.renderContext.getShapeDrawer().drawFilledRectangle(x + 20.0F, y + 126.0F, LEFT_W - 40.0F, 52.0F, CARD_BG);
       super.renderContext.getShapeDrawer().drawRectangle(x + 20.0F, y + 126.0F, LEFT_W - 40.0F, 52.0F, CARD_BORDER, 1.5F);
-      super.renderContext.drawTextColorName(FontManager.PLAIN_FONT, gDef.name + " (+" + gLv + ")",
-            x + 30.0F, y + 163.0F, Anchor.MIDDLE_LEFT, 17.5F, INK_TITLE);
-      super.renderContext.drawTextColorName(FontManager.PLAIN_FONT, gDef.perLevelBonus,
-            x + 30.0F, y + 140.0F, Anchor.MIDDLE_LEFT, 13.5F, INK_MUTED);
+      if (unlocked) {
+         super.renderContext.drawTextColorName(FontManager.PLAIN_FONT, gDef.name + " (+" + gLv + ")",
+               x + 30.0F, y + 163.0F, Anchor.MIDDLE_LEFT, 17.5F, INK_TITLE);
+         super.renderContext.drawTextColorName(FontManager.PLAIN_FONT, gDef.perLevelBonus,
+               x + 30.0F, y + 140.0F, Anchor.MIDDLE_LEFT, 13.5F, INK_MUTED);
+      } else {
+         super.renderContext.drawTextColorName(FontManager.PLAIN_FONT, "Trang bị Thú cưỡi (Đã khóa)",
+               x + 30.0F, y + 163.0F, Anchor.MIDDLE_LEFT, 16.5F, INK_TITLE);
+         super.renderContext.drawTextColorName(FontManager.PLAIN_FONT, "Hoàn thành NV " + reqQuest + " để mở cường hóa",
+               x + 30.0F, y + 140.0F, Anchor.MIDDLE_LEFT, 13.0F, INK_MUTED);
+      }
 
       // 7. Divider line under right sub-tabs
       super.renderContext.getShapeDrawer().drawFilledRectangle(x + RIGHT_X + 22.0F, y + PANEL_H - 76.0F, RIGHT_W - 44.0F, 2.0F, DIVIDER);
 
       // Draw all child actors (Spine preview, buttons, gear slots, scrollpane)
       super.draw(batch, parentAlpha);
+
+      // Locked badge sitting neatly along bottom edge of preview stage over silhouetted mount
+      if (!unlocked) {
+         float lockW = 340.0F;
+         float lockH = 34.0F;
+         float lockX = x + (LEFT_W - lockW) / 2.0F;
+         float lockY = y + 196.0F;
+         super.renderContext.getShapeDrawer().drawFilledRectangle(lockX, lockY, lockW, lockH, LOCK_BANNER_BG);
+         super.renderContext.getShapeDrawer().drawRectangle(lockX, lockY, lockW, lockH, CARD_SELECTED_BORDER, 2.0F);
+         super.renderContext.drawText(FontManager.PLAIN_FONT, "ĐÃ KHÓA • HOÀN THÀNH NV " + reqQuest,
+               x + LEFT_W / 2.0F, lockY + lockH / 2.0F, Anchor.CENTER, 15.5F, GOLD_BADGE);
+      }
    }
 
    private static String modeLabel(byte mode) {
@@ -459,10 +571,13 @@ public final class MountTab extends GamePanel {
       @Override
       public void draw(Batch batch, float parentAlpha) {
          MountCatalog.GearDef def = MountCatalog.GEARS[this.slotIndex];
+         boolean unlocked = GameState.mountData.isFeatureUnlocked();
          int lv = GameState.mountData.gearLevels[this.slotIndex];
-         boolean selected = MountTab.this.selectedGearSlot == this.slotIndex;
+         boolean selected = unlocked && MountTab.this.selectedGearSlot == this.slotIndex;
 
-         if (this.isPressed()) {
+         if (!unlocked) {
+            super.renderContext.setBatchColor(DISABLED_TINT);
+         } else if (this.isPressed()) {
             super.renderContext.setBatchColor(Color.LIGHT_GRAY);
          }
          NinePatchAsset frame = selected ? MountTab.this.slotSelectedBg : MountTab.this.slotNormalBg;
@@ -477,16 +592,17 @@ public final class MountTab extends GamePanel {
                68.0F, 68.0F, Anchor.CENTER);
          super.renderContext.resetBatchColor();
 
-         // Upgrade badge +N at top-right
-         String badge = "+" + lv;
+         // Upgrade badge +N at top-right (or "Khóa" while locked)
+         String badge = unlocked ? ("+" + lv) : "Khóa";
+         Color badgeColor = unlocked ? (lv > 0 ? GOLD_BADGE : Color.WHITE) : Color.LIGHT_GRAY;
          super.renderContext.drawText(FontManager.PLAIN_FONT, badge,
                this.getX() + this.getWidth() - 10.0F, this.getY() + this.getHeight() - 15.0F,
-               Anchor.MIDDLE_RIGHT, 17.0F, lv > 0 ? GOLD_BADGE : Color.WHITE);
+               Anchor.MIDDLE_RIGHT, unlocked ? 17.0F : 13.5F, badgeColor);
 
          // Short gear name at bottom
          super.renderContext.drawText(FontManager.PLAIN_FONT, def.shortName,
                this.getX() + this.getWidth() / 2.0F, this.getY() + 14.0F,
-               Anchor.CENTER, 13.5F, Color.WHITE);
+               Anchor.CENTER, 13.5F, unlocked ? Color.WHITE : Color.LIGHT_GRAY);
       }
    }
 
@@ -502,13 +618,93 @@ public final class MountTab extends GamePanel {
 
       @Override
       public void draw(Batch batch, float parentAlpha) {
-         boolean active = MountTab.this.activeSubTab == this.index;
-         Color fill = active ? SUBTAB_ACTIVE_FILL : SUBTAB_IDLE_FILL;
+         boolean unlocked = GameState.mountData.isFeatureUnlocked();
+         boolean active = unlocked && MountTab.this.activeSubTab == this.index;
+         Color fill = !unlocked ? SUBTAB_LOCKED_FILL : (active ? SUBTAB_ACTIVE_FILL : SUBTAB_IDLE_FILL);
+         Color textColor = !unlocked ? SUBTAB_LOCKED_TEXT : (active ? SUBTAB_ACTIVE_TEXT : SUBTAB_IDLE_TEXT);
          super.renderContext.getShapeDrawer().drawFilledRectangle(this.getX(), this.getY(), this.getWidth(), this.getHeight(), fill);
          super.renderContext.getShapeDrawer().drawRectangle(this.getX(), this.getY(), this.getWidth(), this.getHeight(), SUBTAB_BORDER, active ? 2.5F : 1.5F);
          super.renderContext.drawText(FontManager.PLAIN_FONT, this.label,
                this.getX() + this.getWidth() / 2.0F, this.getY() + this.getHeight() / 2.0F,
-               Anchor.CENTER, 19.0F, active ? SUBTAB_ACTIVE_TEXT : SUBTAB_IDLE_TEXT);
+               Anchor.CENTER, 19.0F, textColor);
+      }
+   }
+
+   private final class MountLockedPanel extends GamePanel {
+      private final MountData md;
+
+      MountLockedPanel(RenderContext ctx, MountData md) {
+         super(ctx);
+         this.md = md;
+      }
+
+      @Override
+      public void draw(Batch batch, float parentAlpha) {
+         float x = this.getX();
+         float y = this.getY();
+         float w = this.getWidth();
+         int reqQuest = this.md.unlockRequiredQuestId > 0 ? this.md.unlockRequiredQuestId : MountCatalog.UNLOCK_REQUIRED_QUEST_ID;
+         int curQuest = GameState.tutorialState != null && GameState.tutorialState.questId > 0
+               ? GameState.tutorialState.questId : 1;
+         int completed = Math.max(0, Math.min(reqQuest, curQuest - 1));
+         float progressRatio = reqQuest > 0 ? Math.min(1.0F, Math.max(0.0F, (float) completed / (float) reqQuest)) : 0.0F;
+
+         // 1. Top Dark-Bronze Locked Banner
+         super.renderContext.getShapeDrawer().drawFilledRectangle(x, y + 422.0F, w, 64.0F, LOCK_BANNER_BG);
+         super.renderContext.getShapeDrawer().drawRectangle(x, y + 422.0F, w, 64.0F, PILL_BORDER, 2.0F);
+         super.renderContext.drawText(FontManager.PLAIN_FONT, "TÍNH NĂNG THÚ CƯỠI CHƯA MỞ KHÓA",
+               x + w / 2.0F, y + 464.0F, Anchor.CENTER, 21.5F, GOLD_BADGE);
+         super.renderContext.drawText(FontManager.PLAIN_FONT, "Hoàn thành chuỗi nhiệm vụ Làng Nắng Mai để khai mở Khế Ước Linh Thú",
+               x + w / 2.0F, y + 438.0F, Anchor.CENTER, 14.5F, Color.WHITE);
+
+         // 2. Quest Requirement & Live Progress Card
+         super.renderContext.getShapeDrawer().drawFilledRectangle(x, y + 258.0F, w, 150.0F, CARD_SELECTED_BG);
+         super.renderContext.getShapeDrawer().drawRectangle(x, y + 258.0F, w, 150.0F, CARD_SELECTED_BORDER, 2.0F);
+         super.renderContext.drawTextColorName(FontManager.PLAIN_FONT, "ĐIỀU KIỆN MỞ KHÓA",
+               x + 22.0F, y + 386.0F, Anchor.MIDDLE_LEFT, 15.5F, INK_MUTED);
+         super.renderContext.drawTextColorName(FontManager.PLAIN_FONT,
+               "Hoàn thành Nhiệm vụ " + reqQuest + ": \"" + MountCatalog.UNLOCK_QUEST_NAME + "\"",
+               x + 22.0F, y + 356.0F, Anchor.MIDDLE_LEFT, 20.5F, INK_TITLE);
+         super.renderContext.drawTextColorName(FontManager.PLAIN_FONT,
+               "Mở khóa ngay khi bước sang Nhiệm vụ " + (reqQuest + 1) + " (tiến vào Vùng 2 — Đại Ngàn Trúc Lâm).",
+               x + 22.0F, y + 326.0F, Anchor.MIDDLE_LEFT, 15.0F, INK_BODY);
+         super.renderContext.drawTextColorName(FontManager.PLAIN_FONT,
+               "Tiến độ hiện tại: Đã xong " + completed + " / " + reqQuest + " nhiệm vụ (đang làm NV " + curQuest + ")",
+               x + 22.0F, y + 298.0F, Anchor.MIDDLE_LEFT, 15.5F, INK_VALUE);
+
+         float pBarX = x + 22.0F;
+         float pBarY = y + 268.0F;
+         float pBarW = w - 44.0F;
+         super.renderContext.drawTextureSized(MountTab.this.barTrackTex, pBarX, pBarY, pBarW, 20.0F, Anchor.BOTTOM_LEFT);
+         if (progressRatio > 0.005F) {
+            float fillW = (pBarW - 6.0F) * progressRatio;
+            super.renderContext.drawTextureSized(MountTab.this.expFillTex, pBarX + 3.0F, pBarY + 3.0F, fillW, 14.0F, Anchor.BOTTOM_LEFT);
+         }
+         int pct = Math.round(progressRatio * 100.0F);
+         super.renderContext.drawText(FontManager.PLAIN_FONT, pct + "% (" + completed + " / " + reqQuest + ")",
+               pBarX + pBarW / 2.0F, pBarY + 10.0F, Anchor.CENTER, 13.5F, EXP_BAR_TEXT);
+
+         // 3. Preview of Benefits Once Unlocked
+         super.renderContext.getShapeDrawer().drawFilledRectangle(x, y + 62.0F, w, 182.0F, CARD_BG);
+         super.renderContext.getShapeDrawer().drawRectangle(x, y + 62.0F, w, 182.0F, CARD_BORDER, 1.5F);
+         super.renderContext.drawTextColorName(FontManager.PLAIN_FONT, "QUYỀN LỢI SAU KHI MỞ KHÓA THÚ CƯỠI",
+               x + 22.0F, y + 222.0F, Anchor.MIDDLE_LEFT, 17.5F, INK_TITLE);
+         super.renderContext.getShapeDrawer().drawFilledRectangle(x + 20.0F, y + 204.0F, w - 40.0F, 1.5F, DIVIDER);
+         super.renderContext.drawText(FontManager.PLAIN_FONT, "• Nhận miễn phí Linh Thú đầu tiên: Bạch Hổ Tuyết Lĩnh",
+               x + 24.0F, y + 182.0F, Anchor.MIDDLE_LEFT, 16.0F, EMERALD);
+         super.renderContext.drawTextColorName(FontManager.PLAIN_FONT, "• Cưỡi thú tăng tốc độ di chuyển ngoài bản đồ (phím tắt [M])",
+               x + 24.0F, y + 152.0F, Anchor.MIDDLE_LEFT, 16.0F, INK_BODY);
+         super.renderContext.drawTextColorName(FontManager.PLAIN_FONT, "• Luyện cấp, cường hóa 4 trang bị & 4 kỹ năng cộng thẳng Lực Chiến",
+               x + 24.0F, y + 122.0F, Anchor.MIDDLE_LEFT, 16.0F, INK_BODY);
+         super.renderContext.drawTextColorName(FontManager.PLAIN_FONT, "• Sưu tầm & mở khóa 8 loài Thần Thú, Linh Thú Lạc Việt",
+               x + 24.0F, y + 92.0F, Anchor.MIDDLE_LEFT, 16.0F, INK_BODY);
+
+         // 4. Bottom Status Notice
+         super.renderContext.getShapeDrawer().drawFilledRectangle(x, y + 8.0F, w, 42.0F, LOCK_NOTICE_BG);
+         super.renderContext.getShapeDrawer().drawRectangle(x, y + 8.0F, w, 42.0F, CARD_BORDER, 1.2F);
+         super.renderContext.drawText(FontManager.PLAIN_FONT,
+               "Chưa cộng chỉ số nhân vật và khóa phím [M] cho đến khi hoàn thành NV " + reqQuest + ".",
+               x + w / 2.0F, y + 29.0F, Anchor.CENTER, 14.5F, Color.FIREBRICK);
       }
    }
 

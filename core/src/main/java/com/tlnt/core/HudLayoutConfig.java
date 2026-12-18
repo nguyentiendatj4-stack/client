@@ -33,6 +33,7 @@ public final class HudLayoutConfig {
    public static volatile float fpsInfoOffsetYIos = 0.0F;
 
    public static volatile float rechargeIconSize = 110.0F;
+   public static volatile float waypointButtonScale = 1.0F;
 
    private HudLayoutConfig() {
    }
@@ -88,6 +89,7 @@ public final class HudLayoutConfig {
       fpsInfoOffsetXIos = 0.0F;
       fpsInfoOffsetYIos = 0.0F;
       rechargeIconSize = 110.0F;
+      waypointButtonScale = 1.0F;
 
       try {
          FileHandle file = FileStorage.getExternalFile("config/hud_layout.json");
@@ -121,6 +123,10 @@ public final class HudLayoutConfig {
          float iconSz = root.getFloat("rechargeIconSize", 110.0F);
          if (iconSz >= 48.0F && iconSz <= 180.0F) {
             rechargeIconSize = iconSz;
+         }
+         float wpScale = root.getFloat("waypointButtonScale", 1.0F);
+         if (wpScale >= 0.5F && wpScale <= 2.2F) {
+            waypointButtonScale = wpScale;
          }
       } catch (Throwable t) {
          if (Gdx.app != null) {

@@ -2052,12 +2052,29 @@ public final class ServerPacketHandler {
          md.armor = msg.readLong();
          md.armorPen = msg.readLong();
          md.moveSpeed = msg.readLong();
+         boolean featureUnlocked = true;
+         int requiredQuestId = com.tlnt.model.mount.MountCatalog.UNLOCK_REQUIRED_QUEST_ID;
+         if (msg instanceof com.tlnt.net.protocol.Message) {
+            java.io.ByteArrayInputStream bis = ((com.tlnt.net.protocol.Message) msg).inputStream;
+            if (bis != null && bis.available() >= 1) {
+               featureUnlocked = msg.readByte() != 0;
+               if (bis.available() >= 4) {
+                  requiredQuestId = msg.readInt();
+               }
+            }
+         }
+         md.unlocked = featureUnlocked;
+         md.unlockRequiredQuestId = requiredQuestId;
+         if (!md.unlocked) {
+            md.mode = com.tlnt.model.mount.MountCatalog.MODE_REST;
+         }
          md.synced = true;
          md.version++;
 
          PlayerEntity local = PlayerEntity.getInstance();
          if (local != null && local.mountRide != null) {
-            local.mountRide.applyVisual(md.mode, md.activeSkinId);
+            byte visualMode = md.unlocked ? md.mode : com.tlnt.model.mount.MountCatalog.MODE_REST;
+            local.mountRide.applyVisual(visualMode, md.activeSkinId);
          }
          if (this.loginScreen != null && this.loginScreen.debugScrollPane != null) {
             this.loginScreen.debugScrollPane.refreshHudState();

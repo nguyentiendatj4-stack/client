@@ -137,7 +137,10 @@ public final class PlayerEntity extends WorldEntity {
       }
 
       if (instance.mountRide != null && com.tlnt.core.GameState.mountData.synced) {
-         instance.mountRide.applyVisual(com.tlnt.core.GameState.mountData.mode, com.tlnt.core.GameState.mountData.activeSkinId);
+         byte visualMode = com.tlnt.core.GameState.mountData.unlocked
+               ? com.tlnt.core.GameState.mountData.mode
+               : com.tlnt.model.mount.MountCatalog.MODE_REST;
+         instance.mountRide.applyVisual(visualMode, com.tlnt.core.GameState.mountData.activeSkinId);
       }
    }
 
@@ -315,10 +318,14 @@ public final class PlayerEntity extends WorldEntity {
          com.tlnt.screen.login.LoginScreen ls = com.tlnt.core.GameMain.instance == null ? null : com.tlnt.core.GameMain.instance.getLoginScreen();
          boolean typing = ls != null && ls.getStage() != null && ls.getStage().getKeyboardFocus() != null;
          if (!typing && !this.isDead()) {
-            byte next = com.tlnt.core.GameState.mountData.mode == com.tlnt.model.mount.MountCatalog.MODE_RIDE
-                  ? com.tlnt.model.mount.MountCatalog.MODE_REST
-                  : com.tlnt.model.mount.MountCatalog.MODE_RIDE;
-            com.tlnt.net.task.ServerPacketSender.getInstance().sendMountSetMode(next);
+            if (!com.tlnt.core.GameState.mountData.isFeatureUnlocked()) {
+               com.tlnt.core.GameMain.postFloatingMessage(com.tlnt.model.mount.MountCatalog.LOCKED_NOTICE);
+            } else {
+               byte next = com.tlnt.core.GameState.mountData.mode == com.tlnt.model.mount.MountCatalog.MODE_RIDE
+                     ? com.tlnt.model.mount.MountCatalog.MODE_REST
+                     : com.tlnt.model.mount.MountCatalog.MODE_RIDE;
+               com.tlnt.net.task.ServerPacketSender.getInstance().sendMountSetMode(next);
+            }
          }
       }
    }

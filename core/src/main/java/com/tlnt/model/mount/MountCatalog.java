@@ -17,6 +17,14 @@ public final class MountCatalog {
    public static final byte MODE_FOLLOW = 1;
    public static final byte MODE_RIDE = 2;
 
+   /** Main quest that must be completed to unlock Mount (NV 11 "Đại Hội Lạc Việt" -> unlocks at NV 12). */
+   public static final int UNLOCK_REQUIRED_QUEST_ID = 11;
+   public static final int UNLOCK_AT_QUEST_ID = UNLOCK_REQUIRED_QUEST_ID + 1;
+   public static final String UNLOCK_QUEST_NAME = "Đại Hội Lạc Việt";
+   public static final String LOCKED_NOTICE =
+         "Chưa mở khóa Thú cưỡi! Hãy hoàn thành Nhiệm vụ " + UNLOCK_REQUIRED_QUEST_ID
+               + " \"" + UNLOCK_QUEST_NAME + "\" để mở khóa.";
+
    public static final long RESTORE_STAMINA_GOLD = 10_000L;
 
    public static final class SkinDef {

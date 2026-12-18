@@ -141,7 +141,7 @@ public final class FtueGuideOverlay extends Group {
          return STEP_SKILL;
       }
 
-      if (GameState.mountData != null && GameState.mountData.mode == MountCatalog.MODE_REST) {
+      if (GameState.mountData != null && GameState.mountData.isFeatureUnlocked() && GameState.mountData.mode == MountCatalog.MODE_REST) {
          return STEP_MOUNT;
       }
 
@@ -205,7 +205,11 @@ public final class FtueGuideOverlay extends Group {
             GameMain.instance.getLoginScreen().debugScrollPane.showWindow(WindowType.SHORTCUT_SKILL);
             break;
          case STEP_MOUNT:
-            ServerPacketSender.getInstance().sendMountSetMode(MountCatalog.MODE_RIDE);
+            if (GameState.mountData != null && GameState.mountData.isFeatureUnlocked()) {
+               ServerPacketSender.getInstance().sendMountSetMode(MountCatalog.MODE_RIDE);
+            } else {
+               GameMain.postFloatingMessage(MountCatalog.LOCKED_NOTICE);
+            }
             break;
          case STEP_ENHANCE:
             GameMain.instance.getLoginScreen().debugScrollPane.showWindow(WindowType.MINI_MAP_POPUP);
