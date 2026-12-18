@@ -3415,10 +3415,17 @@ public final class ServerPacketHandler {
             }
 
             GuideTopic topic = foundTopic;
-            foundTopic.items = new Item[msg.readByte()];
+            int itemCount = msg.readByte() & 0xFF;
+            Item[] parsedItems = new Item[itemCount];
 
-            for (int k = 0; k < topic.items.length; k++) {
-               topic.items[k] = this.readItemFromMessage(k, null, msg);
+            for (int k = 0; k < itemCount; k++) {
+               parsedItems[k] = this.readItemFromMessage(k, null, msg);
+            }
+
+            if (topic != null) {
+               topic.items = parsedItems;
+               topic.contentTable = null;
+               GuideCategory.dirty = true;
             }
          }
       }

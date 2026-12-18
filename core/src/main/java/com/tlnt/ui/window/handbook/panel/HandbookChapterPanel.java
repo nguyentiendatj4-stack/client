@@ -58,11 +58,18 @@ public final class HandbookChapterPanel extends GamePanel {
             this.currentPage = topic;
             this.contentTable.clear();
             if (topic.contentTable == null) {
-               this.uiBuilder.setItems(this.currentPage.items);
-               topic.contentTable = this.uiBuilder.buildLayout(super.renderContext, topic.layoutJson);
+               try {
+                  this.uiBuilder.setItems(this.currentPage.items);
+                  topic.contentTable = this.uiBuilder.buildLayout(super.renderContext, topic.layoutJson);
+               } catch (Throwable t) {
+                  t.printStackTrace();
+                  topic.contentTable = new Table().top();
+               }
             }
 
-            this.contentTable.add(topic.contentTable).grow();
+            if (topic.contentTable != null) {
+               this.contentTable.add(topic.contentTable).grow();
+            }
          }
       }
 
@@ -99,23 +106,43 @@ public final class HandbookChapterPanel extends GamePanel {
          }
 
          this.pageListTable.clear();
+         if (category == null || category.topics == null) {
+            return;
+         }
+
+         HandbookChapterPanel.PageListPanel.PageButton firstButton = null;
+         GuideTopic firstTopic = null;
+         boolean displayedChecked = false;
 
          for (GuideTopic topic : category.topics) {
             HandbookChapterPanel.PageListPanel.PageButton pageButton = this.pageButtonPool.obtain().bindPage(topic);
+            if (firstButton == null) {
+               firstButton = pageButton;
+               firstTopic = topic;
+            }
             this.pageListTable.add(pageButton).size(450.0F, 58.0F).space(10.0F).row();
             if (pageButton.isChecked()) {
+               displayedChecked = true;
                HandbookChapterPanel.this.pageContentPanel.displayPage(topic);
             }
+         }
+
+         if (!displayedChecked && firstButton != null && firstTopic != null) {
+            firstButton.setChecked(true);
+            HandbookChapterPanel.this.pageContentPanel.displayPage(firstTopic);
          }
       }
 
       @Override
       public final void draw(Batch batch, float parentAlpha) {
          super.renderContext.drawNinePatch(this.backgroundPatch, this.getX(), this.getY(), this.getWidth(), this.getHeight(), Anchor.BOTTOM_LEFT);
+         String chapterName = HandbookChapterPanel.this.chapter != null && HandbookChapterPanel.this.chapter.name != null
+            ? HandbookChapterPanel.this.chapter.name
+            : "";
          super.renderContext
             .drawText(
                FontManager.DEFAULT_FONT,
-               HandbookChapterPanel.this.chapter.name,
+               chapterName,
                this.getX() + this.getWidth() / 2.0F,
                this.getY() + 576.0F,
                Anchor.BOTTOM_CENTER,
@@ -152,9 +179,10 @@ public final class HandbookChapterPanel extends GamePanel {
             }
 
             super.renderContext.drawNinePatch(this.backgroundPatch, this.getX(), this.getY(), this.getWidth(), this.getHeight(), Anchor.BOTTOM_LEFT);
+            String pageName = this.page != null && this.page.name != null ? this.page.name : "";
             super.renderContext
                .drawText(
-                  FontManager.DEFAULT_FONT, this.page.name, this.getX() + 15.0F, this.getY() + this.getHeight() / 2.0F, Anchor.MIDDLE_LEFT, 22.0F, Color.WHITE
+                  FontManager.DEFAULT_FONT, pageName, this.getX() + 15.0F, this.getY() + this.getHeight() / 2.0F, Anchor.MIDDLE_LEFT, 22.0F, Color.WHITE
                );
             super.renderContext.resetBatchColor();
          }

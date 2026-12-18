@@ -80,9 +80,9 @@ public final class GameDataLoader {
       TitleData.clearAll();
       TribeEmblem.clearAll();
       TribeSkill.clearAll();
-      GuideCategory.clearAll();
 
       java.util.List<CharacterTemplate> parsedTemplates = new java.util.ArrayList<>();
+      Array<GuideCategory> parsedGuideCategories = new Array<>();
       try (DataInputStream in = new DataInputStream(new ByteArrayInputStream(data))) {
          gameDataVersion = in.readInt();
          int count = in.readByte();
@@ -207,9 +207,9 @@ public final class GameDataLoader {
                category.topics.add(topic);
             }
 
-            GuideCategory.register(category);
-            GuideCategory.dirty = true;
+            parsedGuideCategories.add(category);
          }
+         GuideCategory.replaceAllPreservingItems(parsedGuideCategories);
 
          if (persist) {
             FileStorage.writeFile("version/game", data);

@@ -184,6 +184,130 @@ tasks.register('verifyIosObfLinkage') {
             }
         }
         println ">> verifyIosObfLinkage: PASSED (all iOS-referenced & reflective core classes/members preserved intact)"
+
+        // Also guard against calling Java 8+ APIs (e.g. Map/HashMap.getOrDefault, List.removeIf, List.stream)
+        // that javac --release 8 allows against desktop JDK 20 but robovm-rt does NOT implement (causes runtime NoSuchMethodError on iOS!).
+        def parseClassInfo = { byte[] bytes ->
+            def din = new java.io.DataInputStream(new java.io.ByteArrayInputStream(bytes))
+            din.readInt() // magic
+            din.readUnsignedShort(); din.readUnsignedShort() // minor, major
+            int cpCount = din.readUnsignedShort()
+            def cpTag = new int[cpCount]
+            def cpStr = new String[cpCount]
+            def cpA = new int[cpCount]
+            def cpB = new int[cpCount]
+            for (int i = 1; i < cpCount; i++) {
+                int tag = din.readUnsignedByte()
+                cpTag[i] = tag
+                switch (tag) {
+                    case 1: cpStr[i] = din.readUTF(); break
+                    case 3: case 4: din.skipBytes(4); break
+                    case 5: case 6: din.skipBytes(8); i++; break
+                    case 7: case 8: case 16: case 19: case 20: cpA[i] = din.readUnsignedShort(); break
+                    case 9: case 10: case 11: case 12: case 17: case 18:
+                        cpA[i] = din.readUnsignedShort(); cpB[i] = din.readUnsignedShort(); break
+                    case 15: din.skipBytes(3); break
+                    default: throw new GradleException("Unknown constant pool tag ${tag}")
+                }
+            }
+            def clsName = { int idx -> idx > 0 ? cpStr[cpA[idx]] : null }
+            din.readUnsignedShort() // access
+            String thisCls = clsName(din.readUnsignedShort())
+            String superCls = clsName(din.readUnsignedShort())
+            int ifCount = din.readUnsignedShort()
+            def ifaces = []
+            for (int k = 0; k < ifCount; k++) ifaces << clsName(din.readUnsignedShort())
+            int fCount = din.readUnsignedShort()
+            for (int k = 0; k < fCount; k++) {
+                din.skipBytes(6)
+                int ac = din.readUnsignedShort()
+                for (int a = 0; a < ac; a++) { din.skipBytes(2); din.skipBytes(din.readInt()) }
+            }
+            int mCount = din.readUnsignedShort()
+            def methods = new java.util.HashSet<String>()
+            for (int k = 0; k < mCount; k++) {
+                din.readUnsignedShort()
+                String mn = cpStr[din.readUnsignedShort()]
+                String md = cpStr[din.readUnsignedShort()]
+                methods.add(mn + md)
+                int ac = din.readUnsignedShort()
+                for (int a = 0; a < ac; a++) { din.skipBytes(2); din.skipBytes(din.readInt()) }
+            }
+            def refs = []
+            for (int i = 1; i < cpCount; i++) {
+                if (cpTag[i] == 10 || cpTag[i] == 11) {
+                    String tc = clsName(cpA[i])
+                    String mn = cpStr[cpA[cpB[i]]]
+                    String md = cpStr[cpB[cpB[i]]]
+                    refs << [tc, mn, md]
+                }
+            }
+            return [name: thisCls, superCls: superCls, ifaces: ifaces, methods: methods, refs: refs]
+        }
+
+        def rtJar = configurations.compileClasspath.files.find { it.name.startsWith('robovm-rt-') && it.name.endsWith('.jar') }
+        if (rtJar == null) {
+            throw new GradleException("verifyIosObfLinkage: robovm-rt jar not found on compileClasspath")
+        }
+        def allClasses = new java.util.HashMap<String, Map>()
+        def indexJar = { File jarFile ->
+            def jzf = new java.util.zip.ZipFile(jarFile)
+            try {
+                jzf.entries().each { en ->
+                    if (!en.isDirectory() && en.name.endsWith('.class') && !en.name.startsWith('META-INF/') && en.name != 'module-info.class') {
+                        def info = parseClassInfo(jzf.getInputStream(en).bytes)
+                        allClasses[info.name] = info
+                    }
+                }
+            } finally {
+                jzf.close()
+            }
+        }
+        // Index robovm-rt first, then all non-core jars + core-raw.jar so subclass superchains resolve against robovm-rt (not desktop JDK!)
+        indexJar(rtJar)
+        configurations.compileClasspath.files.findAll { it.name.endsWith('.jar') && it != rtJar }.each { indexJar(it) }
+        def rawJarFile = tasks.named('coreRawJar').get().archiveFile.get().asFile
+        def appInfos = []
+        def rzf = new java.util.zip.ZipFile(rawJarFile)
+        try {
+            rzf.entries().each { en ->
+                if (!en.isDirectory() && en.name.endsWith('.class')) {
+                    def info = parseClassInfo(rzf.getInputStream(en).bytes)
+                    allClasses[info.name] = info
+                    appInfos << info
+                }
+            }
+        } finally {
+            rzf.close()
+        }
+        def hasMethod
+        hasMethod = { String cls, String sig, java.util.Set<String> seen ->
+            if (cls == null || !seen.add(cls)) return false
+            if (cls.startsWith('[')) cls = 'java/lang/Object'
+            def info = allClasses[cls]
+            if (info == null) return false
+            if (info.methods.contains(sig)) return true
+            if (info.superCls != null && hasMethod(info.superCls, sig, seen)) return true
+            for (String iface : info.ifaces) {
+                if (hasMethod(iface, sig, seen)) return true
+            }
+            return false
+        }
+        def unresolved = new java.util.TreeSet<String>()
+        appInfos.each { info ->
+            info.refs.each { r ->
+                String tc = r[0]; String mn = r[1]; String md = r[2]
+                if (!tc.startsWith('[') && allClasses.containsKey(tc)) {
+                    if (!hasMethod(tc, mn + md, new java.util.HashSet<String>())) {
+                        unresolved.add("${info.name} -> ${tc}.${mn}${md}")
+                    }
+                }
+            }
+        }
+        if (!unresolved.isEmpty()) {
+            throw new GradleException("iOS RoboVM runtime incompatibility detected (would throw NoSuchMethodError on iPhone):\n  " + unresolved.join("\n  "))
+        }
+        println ">> verifyIosObfLinkage: PASSED RoboVM runtime API check (${appInfos.size()} core classes verified against ${rtJar.name})"
     }
 }
 

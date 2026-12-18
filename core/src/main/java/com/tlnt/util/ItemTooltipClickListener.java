@@ -22,7 +22,10 @@ public final class ItemTooltipClickListener extends ClickListener {
    public final void clicked(InputEvent event, float x, float y) {
       ItemInfoPopup popup = GameMain.instance.getLoginScreen().debugScrollPane.findDialog(ItemInfoPopup.class);
       ItemSlotButton slot = this.itemSlot;
-      Item item = this.itemSlot.getItem();
+      Item item = this.itemSlot != null ? this.itemSlot.getItem() : null;
+      if (popup == null || item == null) {
+         return;
+      }
       OpenItemTooltipAction defaultAction = ItemActionRegistry.CLOSE_TOOLTIP_ACTION;
       ItemInfoPopup.ActionConfig[] actions = new ItemInfoPopup.ActionConfig[1];
       actions[0] = ItemActionRegistry.CLOSE_TOOLTIP_ACTION;

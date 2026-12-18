@@ -27,16 +27,75 @@ public final class JsonUiBuilder {
       this.items = itemArray;
    }
 
+   private static JSONObject getObject(JSONObject obj, String key) {
+      Object val = obj != null ? obj.get(key) : null;
+      return val instanceof JSONObject ? (JSONObject)val : new JSONObject();
+   }
+
+   private static JSONArray getArray(JSONObject obj, String key) {
+      Object val = obj != null ? obj.get(key) : null;
+      return val instanceof JSONArray ? (JSONArray)val : new JSONArray();
+   }
+
+   private static String getString(JSONObject obj, String key, String defaultValue) {
+      Object val = obj != null ? obj.get(key) : null;
+      return val != null ? val.toString() : defaultValue;
+   }
+
+   private static int getInt(JSONObject obj, String key, int defaultValue) {
+      Object val = obj != null ? obj.get(key) : null;
+      if (val == null) {
+         return defaultValue;
+      }
+      if (val instanceof Number) {
+         return ((Number)val).intValue();
+      }
+      try {
+         return Integer.parseInt(val.toString().trim());
+      } catch (NumberFormatException e) {
+         return defaultValue;
+      }
+   }
+
+   private static float getFloat(JSONObject obj, String key, float defaultValue) {
+      Object val = obj != null ? obj.get(key) : null;
+      if (val == null) {
+         return defaultValue;
+      }
+      if (val instanceof Number) {
+         return ((Number)val).floatValue();
+      }
+      try {
+         return Float.parseFloat(val.toString().trim());
+      } catch (NumberFormatException e) {
+         return defaultValue;
+      }
+   }
+
+   private static boolean getBoolean(JSONObject obj, String key, boolean defaultValue) {
+      Object val = obj != null ? obj.get(key) : null;
+      if (val == null) {
+         return defaultValue;
+      }
+      if (val instanceof Boolean) {
+         return ((Boolean)val).booleanValue();
+      }
+      return Boolean.parseBoolean(val.toString().trim());
+   }
+
    public final Table buildLayout(RenderContext ctx, String json) {
-      JSONObject root = (JSONObject)JSONValue.parse(json);
       Table table = new Table().top();
-      if (root == null) {
-         return table;
-      } else {
-         this.applyActorProperties(table, (JSONObject)root.getOrDefault("properties", new JSONObject()));
-         this.buildChildren(ctx, table, (JSONArray)root.getOrDefault("childrens", new JSONArray()));
+      if (json == null || json.isEmpty()) {
          return table;
       }
+      Object parsed = JSONValue.parse(json);
+      if (!(parsed instanceof JSONObject)) {
+         return table;
+      }
+      JSONObject root = (JSONObject)parsed;
+      this.applyActorProperties(table, getObject(root, "properties"));
+      this.buildChildren(ctx, table, getArray(root, "childrens"));
+      return table;
    }
 
    public void buildChildren(RenderContext ctx, Table parent, JSONArray children) {
@@ -46,10 +105,14 @@ public final class JsonUiBuilder {
             Iterator it = children.iterator();
 
             while (it.hasNext()) {
-               JSONObject child;
-               String type = (child = (JSONObject)it.next()).getOrDefault("type", "").toString();
+               Object next = it.next();
+               if (!(next instanceof JSONObject)) {
+                  continue;
+               }
+               JSONObject child = (JSONObject)next;
+               String type = getString(child, "type", "");
                String typeChildKey = "typeChild";
-               int addMode = Integer.parseInt(child.getOrDefault(typeChildKey, Integer.valueOf(0)).toString());
+               int addMode = getInt(child, typeChildKey, 0);
                if (!type.isEmpty()) {
                   Object actor = null;
                   int typeIndex = -1;
@@ -78,21 +141,21 @@ public final class JsonUiBuilder {
                   switch (typeIndex) {
                      case 0:
                         actor = new JsonUiBuilder.TexturedTable(ctx);
-                        this.buildChildren(ctx, (Table)actor, (JSONArray)child.getOrDefault("childrens", new JSONArray()));
+                        this.buildChildren(ctx, (Table)actor, getArray(child, "childrens"));
                         break;
                      case 1:
-                        JSONObject labelProps = (JSONObject)child.getOrDefault("properties", new JSONObject());
-                        int fIdx = Integer.parseInt(labelProps.getOrDefault("font", Integer.valueOf(1)).toString());
-                        int fSize = Integer.parseInt(labelProps.getOrDefault("fontSize", Integer.valueOf(20)).toString());
-                        float fLh = Float.parseFloat(labelProps.getOrDefault("adjustLineHeight", Integer.valueOf(2)).toString());
+                        JSONObject labelProps = getObject(child, "properties");
+                        int fIdx = getInt(labelProps, "font", 1);
+                        int fSize = getInt(labelProps, "fontSize", 20);
+                        float fLh = getFloat(labelProps, "adjustLineHeight", 2.0F);
                         BitmapFont baseFont = (fIdx == 2) ? FontManager.DEFAULT_FONT : FontManager.PLAIN_FONT;
                         com.github.tommyettinger.textra.Font resolvedFont = FontFactory.createTextraFontWithLineHeight(baseFont, fSize, fLh);
-                        actor = new TextraLabel(labelProps.getOrDefault("text", "").toString(), resolvedFont);
+                        actor = new TextraLabel(getString(labelProps, "text", ""), resolvedFont);
                         break;
                      case 2:
                         Table scrollContent;
                         actor = ScrollPaneFactory.createScrollPane(scrollContent = new Table().top().left());
-                        this.buildChildren(ctx, scrollContent, (JSONArray)child.getOrDefault("childrens", new JSONArray()));
+                        this.buildChildren(ctx, scrollContent, getArray(child, "childrens"));
                         break;
                      case 3:
                         ItemSlotButton slotButton;
@@ -100,14 +163,14 @@ public final class JsonUiBuilder {
                   }
 
                   if (actor != null) {
-                     this.applyActorProperties((Actor)actor, (JSONObject)child.getOrDefault("properties", new JSONObject()));
+                     this.applyActorProperties((Actor)actor, getObject(child, "properties"));
                      switch (addMode) {
                         case 0:
                            parentTable.addActor((Actor)actor);
                            break;
                         case 1:
                            applyCellProperties(
-                              parentTable.add((Actor)actor), (JSONObject)child.getOrDefault("cell", new JSONObject())
+                              parentTable.add((Actor)actor), getObject(child, "cell")
                            );
                      }
                   }
@@ -197,17 +260,15 @@ public final class JsonUiBuilder {
 
          if (actor instanceof TextraLabel) {
             TextraLabel label = (TextraLabel)actor;
-            label.setAlignment(
-               Integer.parseInt(props.getOrDefault("align", Integer.valueOf(1)).toString())
-            );
-            label.setWrap(Boolean.parseBoolean(props.getOrDefault("wrap", Boolean.FALSE).toString()));
-            label.setText(props.getOrDefault("text", "").toString());
+            label.setAlignment(getInt(props, "align", 1));
+            label.setWrap(getBoolean(props, "wrap", false));
+            label.setText(getString(props, "text", ""));
          }
 
          if (actor instanceof ItemSlotButton) {
             ItemSlotButton slotButton = (ItemSlotButton)actor;
             String itemIdKey = "itemId";
-            int itemIndex = Integer.parseInt(props.getOrDefault(itemIdKey, Integer.valueOf(-1)).toString());
+            int itemIndex = getInt(props, itemIdKey, -1);
             Item item = this.items != null && itemIndex >= 0 && itemIndex <= this.items.length - 1 ? this.items[itemIndex] : null;
             slotButton.setItem(item);
          }
@@ -332,43 +393,43 @@ public final class JsonUiBuilder {
          }
 
          if (props.containsKey("grow")) {
-            if (Boolean.parseBoolean(props.get("grow").toString())) {
+            if (getBoolean(props, "grow", false)) {
                cell.grow();
             }
          } else {
-            if (Boolean.parseBoolean(String.valueOf(props.getOrDefault("growX", Boolean.FALSE)))) {
+            if (getBoolean(props, "growX", false)) {
                cell.growX();
             }
 
-            if (Boolean.parseBoolean(String.valueOf(props.getOrDefault("growY", Boolean.FALSE)))) {
+            if (getBoolean(props, "growY", false)) {
                cell.growY();
             }
          }
 
          if (props.containsKey("expand")) {
-            if (Boolean.parseBoolean(props.get("expand").toString())) {
+            if (getBoolean(props, "expand", false)) {
                cell.expand();
             }
          } else {
-            if (Boolean.parseBoolean(String.valueOf(props.getOrDefault("expandX", Boolean.FALSE)))) {
+            if (getBoolean(props, "expandX", false)) {
                cell.expandX();
             }
 
-            if (Boolean.parseBoolean(String.valueOf(props.getOrDefault("expandY", Boolean.FALSE)))) {
+            if (getBoolean(props, "expandY", false)) {
                cell.expandY();
             }
          }
 
          if (props.containsKey("fill")) {
-            if (Boolean.parseBoolean(props.get("fill").toString())) {
+            if (getBoolean(props, "fill", false)) {
                cell.fill();
             }
          } else {
-            if (Boolean.parseBoolean(String.valueOf(props.getOrDefault("fillX", Boolean.FALSE)))) {
+            if (getBoolean(props, "fillX", false)) {
                cell.fillX();
             }
 
-            if (Boolean.parseBoolean(String.valueOf(props.getOrDefault("fillY", Boolean.FALSE)))) {
+            if (getBoolean(props, "fillY", false)) {
                cell.fillY();
             }
          }
@@ -396,7 +457,9 @@ public final class JsonUiBuilder {
 
       @Override
       public final void draw(Batch batch, float parentAlpha) {
-         super.renderContext.drawTextureSized(this.backgroundTexture, this.getX(), this.getY(), this.getWidth(), this.getHeight(), Anchor.BOTTOM_LEFT);
+         if (this.backgroundTexture != null) {
+            super.renderContext.drawTextureSized(this.backgroundTexture, this.getX(), this.getY(), this.getWidth(), this.getHeight(), Anchor.BOTTOM_LEFT);
+         }
          super.draw(batch, parentAlpha);
       }
    }
