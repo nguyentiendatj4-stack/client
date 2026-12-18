@@ -11,17 +11,17 @@ on:
           - all
         default: ios_only
       server_host:
-        description: 'Game Server Host/IP (leave blank to use client.properties)'
+        description: 'Game Server Host/IP (default: 3.106.135.87)'
         required: false
-        default: ''
+        default: '3.106.135.87'
       server_port:
         description: 'Game Server TCP Port'
         required: false
-        default: ''
+        default: '7502'
       datagame_url:
         description: 'DataGame HTTP/HTTPS URL'
         required: false
-        default: ''
+        default: 'http://3.106.135.87/DataGame'
       ios_sign:
         description: 'Build signed IPA (requires Apple secrets) or unsigned IPA for Sideloadly/AltStore'
         type: choice
