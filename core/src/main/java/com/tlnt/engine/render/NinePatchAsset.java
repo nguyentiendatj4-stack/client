@@ -25,6 +25,9 @@ public final class NinePatchAsset {
 
    public NinePatchAsset(TextureAsset texture, int left, int right, int top, int bottom) {
       this.texture = texture;
+      if (texture != null) {
+         texture.pin();
+      }
       this.left = left;
       this.right = right;
       this.top = top;

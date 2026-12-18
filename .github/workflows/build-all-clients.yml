@@ -29,6 +29,13 @@ on:
           - unsigned
           - signed
         default: unsigned
+      ios_obf:
+        description: 'iOS ProGuard mode (ascii recommended, off for debug)'
+        type: choice
+        options:
+          - ascii
+          - off
+        default: ascii
 
 jobs:
   build-ios-ipa:
@@ -82,34 +89,55 @@ jobs:
           TLNT_SERVER_PORT: ${{ inputs.server_port }}
           TLNT_DATAGAME_URL: ${{ inputs.datagame_url }}
         run: |
-          ./gradlew ios:createIPA --no-daemon \
+          ./gradlew ios:createIPA --no-daemon -Pobf=${{ inputs.ios_obf }} \
             -Probovm.iosSignIdentity="${{ secrets.IOS_SIGN_IDENTITY }}" \
             -Probovm.iosProvisioningProfile="${{ secrets.IOS_PROVISIONING_PROFILE_NAME }}"
 
-      - name: Build Unsigned IPA (for Sideloadly / AltStore / TrollStore)
+      - name: Build Unsigned IPA (for Sideloadly / AltStore / ESign / TrollStore)
         if: ${{ inputs.ios_sign != 'signed' }}
         env:
           TLNT_SERVER_HOST: ${{ inputs.server_host }}
           TLNT_SERVER_PORT: ${{ inputs.server_port }}
           TLNT_DATAGAME_URL: ${{ inputs.datagame_url }}
         run: |
-          ./gradlew ios:robovmInstall --no-daemon -Probovm.iosSkipSigning=true
+          ./gradlew ios:robovmInstall --no-daemon -Pobf=${{ inputs.ios_obf }} -Probovm.iosSkipSigning=true
           rm -rf ios/build/ipa-out
           mkdir -p ios/build/ipa-out/Payload
           APP_DIR=$(find ios/build/robovm -name "*.app" -maxdepth 4 | head -n 1 || true)
           if [ -n "$APP_DIR" ]; then
             echo "Packaging IPA from nested bundle: $APP_DIR"
             cp -R "$APP_DIR" ios/build/ipa-out/Payload/
+            TARGET_APP="ios/build/ipa-out/Payload/$(basename "$APP_DIR")"
           elif [ -f "ios/build/robovm/Info.plist" ] && [ -f "ios/build/robovm/IOSLauncher" ]; then
             echo "Packaging IPA directly from ios/build/robovm -> Payload/IOSLauncher.app"
-            mkdir -p ios/build/ipa-out/Payload/IOSLauncher.app
-            cp -R ios/build/robovm/. ios/build/ipa-out/Payload/IOSLauncher.app/
-            chmod +x ios/build/ipa-out/Payload/IOSLauncher.app/IOSLauncher
+            TARGET_APP="ios/build/ipa-out/Payload/IOSLauncher.app"
+            mkdir -p "$TARGET_APP"
+            cp -R ios/build/robovm/. "$TARGET_APP/"
           else
             echo "ERROR: Could not find .app bundle or Info.plist+IOSLauncher in ios/build/robovm"
             ls -la ios/build/robovm || true
             exit 1
           fi
+          # Strip any stale ad-hoc _CodeSignature / LC_CODE_SIGNATURE and fix +x on main binary + ALL embedded frameworks
+          # so ESign / KSign / Sideloadly / AltStore / Feather re-sign main binary AND all 4 frameworks cleanly.
+          find "$TARGET_APP" -name "_CodeSignature" -type d -exec rm -rf {} + || true
+          rm -f "$TARGET_APP/embedded.mobileprovision" || true
+          codesign --remove-signature "$TARGET_APP/IOSLauncher" 2>/dev/null || true
+          chmod 755 "$TARGET_APP/IOSLauncher"
+          if [ -d "$TARGET_APP/Frameworks" ]; then
+            for fw in "$TARGET_APP/Frameworks/"*.framework; do
+              [ -d "$fw" ] || continue
+              fw_name=$(basename "$fw" .framework)
+              if [ -f "$fw/$fw_name" ]; then
+                codesign --remove-signature "$fw/$fw_name" 2>/dev/null || true
+                chmod 755 "$fw/$fw_name"
+                echo "Verified framework binary: $fw/$fw_name"
+                ls -la "$fw/$fw_name"
+              fi
+            done
+          fi
+          echo "=== Verified App Bundle Info.plist ==="
+          plutil -p "$TARGET_APP/Info.plist" | grep -E "CFBundle(Identifier|ShortVersionString|Version|Executable|DisplayName)|UIFileSharingEnabled" || true
           (cd ios/build/ipa-out && zip -qr ../LinhGioiLacViet-unsigned.ipa Payload)
           ls -lh ios/build/LinhGioiLacViet-unsigned.ipa
 

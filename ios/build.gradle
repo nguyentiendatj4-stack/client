@@ -12,6 +12,7 @@ java {
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.release = 8
+    options.compilerArgs += ['-XDstringConcat=inline']
 }
 
 ext {
@@ -37,9 +38,13 @@ robovm {
 // -Ptlnt.ios.bundleId=...). Properties.store writes \uXXXX so Vietnamese names stay correct when RoboVM reads them.
 tasks.register('syncIosProperties') {
     def out = file('robovm.properties')
+    def rawVersion = (rootProject.findProperty('appVersionName') ?: '0.0.0').toString()
+    // Apple CFBundleShortVersionString strictly expects dot-separated integers (e.g. 0.1.0, no -mvp suffix).
+    def iosBundleVersion = rawVersion.replaceAll(/[^0-9.].*$/, '')
+    if (iosBundleVersion.isEmpty()) iosBundleVersion = '1.0.0'
     def values = [
         'app.name'      : rootProject.ext.clientConfigValue('game.name', 'Linh Giới Lạc Việt'),
-        'app.version'   : (rootProject.findProperty('appVersionName') ?: '0.0.0').toString(),
+        'app.version'   : iosBundleVersion,
         'app.build'     : (rootProject.findProperty('appVersionCode') ?: '1').toString(),
         'app.id'        : (rootProject.findProperty('tlnt.ios.bundleId') ?: rootProject.findProperty('appId') ?: 'com.tlnt.game').toString(),
         'app.mainclass' : 'com.tlnt.ios.IOSLauncher',
@@ -56,7 +61,7 @@ tasks.register('syncIosProperties') {
 }
 tasks.named('compileJava') { dependsOn 'syncIosProperties' }
 
-def obfMode = (project.findProperty('obf') ?: 'mixed').toString()
+def obfMode = (project.findProperty('obf') ?: 'ascii').toString()
 def obfOn = obfMode != 'off'
 
 dependencies {
@@ -137,6 +142,51 @@ tasks.register('obfJar', proguard.gradle.ProGuardTask) {
     doFirst { println ">> iOS ProGuard: doi ten = ${obfMode} | toi uu = tat (an toan cho RoboVM)" }
 }
 
+// Guard against ProGuard renaming any :core class/interface referenced by :ios (which compiles against unobfuscated :core)
+// or dynamically loaded via Class.forName(). Prevents instant launch NoClassDefFoundError on real iPhones!
+tasks.register('verifyIosObfLinkage') {
+    dependsOn 'obfJar'
+    doLast {
+        def obfJarFile = layout.buildDirectory.file('obf/core-obf.jar').get().asFile
+        if (!obfJarFile.exists()) {
+            throw new GradleException("Missing ${obfJarFile}")
+        }
+        def requiredEntries = [
+            'com/tlnt/core/GameMain.class',
+            'com/tlnt/ui/widget/KeyboardInsets.class',
+            'com/tlnt/util/AesDecryptor.class',
+            'com/tlnt/util/AesDecryptor$Backend.class',
+            'com/tlnt/net/KryoNetworkClient.class',
+            'com/tlnt/net/INetworkClient.class',
+            'com/tlnt/net/DataPacket.class',
+            'com/tlnt/net/FragmentPacket.class'
+        ]
+        def zf = new java.util.zip.ZipFile(obfJarFile)
+        try {
+            def missing = requiredEntries.findAll { zf.getEntry(it) == null }
+            if (!missing.isEmpty()) {
+                throw new GradleException("iOS ProGuard stripped/renamed required classes in core-obf.jar: ${missing}")
+            }
+        } finally {
+            zf.close()
+        }
+        def mapFile = layout.buildDirectory.file('obf/mapping.txt').get().asFile
+        if (mapFile.exists()) {
+            def mapText = mapFile.getText('UTF-8')
+            if (!mapText.contains('com.tlnt.util.AesDecryptor$Backend -> com.tlnt.util.AesDecryptor$Backend:')) {
+                throw new GradleException("AesDecryptor\$Backend was renamed in mapping.txt! Check ios/proguard-rules.pro.")
+            }
+            if (!mapText.contains('byte[] decryptAesCbc(byte[],byte[]) -> decryptAesCbc')) {
+                throw new GradleException("AesDecryptor\$Backend.decryptAesCbc was renamed in mapping.txt! Check ios/proguard-rules.pro.")
+            }
+            if (!mapText.contains('com.tlnt.net.KryoNetworkClient -> com.tlnt.net.KryoNetworkClient:')) {
+                throw new GradleException("KryoNetworkClient was renamed in mapping.txt! Check ios/proguard-rules.pro.")
+            }
+        }
+        println ">> verifyIosObfLinkage: PASSED (all iOS-referenced & reflective core classes/members preserved intact)"
+    }
+}
+
 def isMac = System.getProperty('os.name').toLowerCase().contains('mac')
 
 // iOS cannot read .ogg: convert sounds/*.ogg to .m4a (AAC) with macOS afconvert -> build/ios-audio/sounds/
@@ -181,7 +231,7 @@ tasks.register('compileIosIcons') {
 
 tasks.matching { it.name.startsWith('launch') || it.name.startsWith('create') || it.name == 'robovmArchive' || it.name == 'robovmInstall' }.configureEach {
     dependsOn ':mergedAssets', 'syncIosProperties', 'convertIosAudio', 'compileIosIcons'
-    if (obfOn) dependsOn 'obfJar'
+    if (obfOn) dependsOn 'obfJar', 'verifyIosObfLinkage'
     if (!isMac) {
         doFirst { throw new GradleException("iOS native build (${name}) requires macOS + Xcode. Java compilation (ios:compileJava) works anywhere.") }
     }

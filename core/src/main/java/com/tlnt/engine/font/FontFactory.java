@@ -36,22 +36,69 @@ public final class FontFactory {
 
    public static BitmapFont generateTtfFont(String fontName, float borderWidth, Color borderColor, Color shadowColor, int shadowOffsetX, int shadowOffsetY, int spaceX, int spaceY, String characters) {
       FreeTypeFontGenerator generator = new FreeTypeFontGenerator(Gdx.files.internal("fonts/" + fontName + ".ttf"));
-      FreeTypeFontGenerator.FreeTypeFontParameter parameter;
-      (parameter = new FreeTypeFontGenerator.FreeTypeFontParameter()).characters = characters;
-      parameter.size = 50;
-      parameter.color = Color.WHITE;
-      parameter.minFilter = Texture.TextureFilter.MipMapLinearLinear;
-      parameter.magFilter = Texture.TextureFilter.Linear;
-      parameter.genMipMaps = true;
-      parameter.borderWidth = borderWidth;
-      parameter.borderColor = borderColor;
-      parameter.shadowColor = shadowColor;
-      parameter.shadowOffsetX = shadowOffsetX;
-      parameter.shadowOffsetY = shadowOffsetY;
-      parameter.spaceX = 0;
-      parameter.spaceY = 0;
-      parameter.kerning = true;
-      return generator.generateFont(parameter);
+      try {
+         FreeTypeFontGenerator.FreeTypeFontParameter parameter = new FreeTypeFontGenerator.FreeTypeFontParameter();
+         parameter.characters = characters;
+         parameter.size = 50;
+         parameter.color = Color.WHITE;
+         parameter.minFilter = Texture.TextureFilter.MipMapLinearLinear;
+         parameter.magFilter = Texture.TextureFilter.Linear;
+         parameter.genMipMaps = true;
+         parameter.borderWidth = borderWidth;
+         parameter.borderColor = borderColor;
+         parameter.shadowColor = shadowColor;
+         parameter.shadowOffsetX = shadowOffsetX;
+         parameter.shadowOffsetY = shadowOffsetY;
+         parameter.spaceX = spaceX;
+         parameter.spaceY = spaceY;
+         parameter.kerning = true;
+         return generator.generateFont(parameter);
+      } finally {
+         // Free native FreeType face + loaded TTF buffer immediately (prevents permanent native RAM leak).
+         generator.dispose();
+      }
+   }
+
+   /**
+    * Creates an independent {@link BitmapFont} (own scale, tint, and cache) that shares the exact same GPU
+    * glyph atlas textures as {@code source}. Eliminates duplicate 50px mipmapped font atlases (~15-20 MB VRAM each)
+    * with 100% pixel-identical text rendering.
+    */
+   public static BitmapFont cloneSharingTextures(BitmapFont source) {
+      BitmapFont.BitmapFontData src = source.getData();
+      BitmapFont.BitmapFontData dst = new BitmapFont.BitmapFontData();
+      dst.name = src.name;
+      dst.imagePaths = src.imagePaths;
+      dst.fontFile = src.fontFile;
+      dst.flipped = src.flipped;
+      dst.padTop = src.padTop;
+      dst.padRight = src.padRight;
+      dst.padBottom = src.padBottom;
+      dst.padLeft = src.padLeft;
+      dst.lineHeight = src.lineHeight;
+      dst.capHeight = src.capHeight;
+      dst.ascent = src.ascent;
+      dst.descent = src.descent;
+      dst.down = src.down;
+      dst.blankLineScale = src.blankLineScale;
+      dst.scaleX = src.scaleX;
+      dst.scaleY = src.scaleY;
+      dst.markupEnabled = src.markupEnabled;
+      dst.cursorX = src.cursorX;
+      dst.missingGlyph = src.missingGlyph;
+      dst.spaceXadvance = src.spaceXadvance;
+      dst.xHeight = src.xHeight;
+      dst.breakChars = src.breakChars;
+      dst.xChars = src.xChars;
+      dst.capChars = src.capChars;
+      for (int p = 0; p < src.glyphs.length; p++) {
+         if (src.glyphs[p] != null) {
+            dst.glyphs[p] = src.glyphs[p];
+         }
+      }
+      BitmapFont clone = new BitmapFont(dst, source.getRegions(), source.usesIntegerPositions());
+      clone.setOwnsTexture(false);
+      return clone;
    }
 
    public static BitmapFont scaleFont(BitmapFont font, float scale) {

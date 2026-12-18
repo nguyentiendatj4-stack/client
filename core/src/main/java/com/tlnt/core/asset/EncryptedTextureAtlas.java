@@ -7,44 +7,119 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.TextureAtlas;
 import com.badlogic.gdx.utils.Array;
 import com.tlnt.core.GameState;
-import com.tlnt.util.AesDecryptor;
 import com.tlnt.util.GameUtils;
 
 public final class EncryptedTextureAtlas extends TextureAtlas {
+
+   /** Pre-decoded CPU Pixmaps ready for near-instant GL upload (zero disk I/O or AES on render thread). */
+   public static final class PreparedAtlas {
+      public final TextureAtlas.TextureAtlasData data;
+      public final Pixmap[] pagePixmaps;
+      public final boolean missingKey;
+
+      PreparedAtlas(TextureAtlas.TextureAtlasData data, Pixmap[] pagePixmaps, boolean missingKey) {
+         this.data = data;
+         this.pagePixmaps = pagePixmaps;
+         this.missingKey = missingKey;
+      }
+
+      public void disposePixmaps() {
+         if (this.pagePixmaps != null) {
+            for (int i = 0; i < this.pagePixmaps.length; i++) {
+               if (this.pagePixmaps[i] != null) {
+                  try {
+                     this.pagePixmaps[i].dispose();
+                  } catch (Throwable ignored) {
+                  }
+                  this.pagePixmaps[i] = null;
+               }
+            }
+         }
+      }
+   }
 
    public EncryptedTextureAtlas(FileHandle atlasFile) {
       super(atlasFile, atlasFile.parent());
    }
 
+   private EncryptedTextureAtlas(TextureAtlas.TextureAtlasData preloadedData) {
+      super();
+      this.load(preloadedData);
+   }
+
+   /**
+    * Background-thread safe: parses {@code .atlas}, reads PNG bytes, decrypts AES-128-CBC, and decodes
+    * CPU {@link Pixmap}s without touching OpenGL — eliminates 30-120 ms render-thread hitches on map load / spawns.
+    */
+   public static PreparedAtlas prepareDataAsync(FileHandle atlasFile, byte[] key) {
+      TextureAtlas.TextureAtlasData data = new TextureAtlas.TextureAtlasData(atlasFile, atlasFile.parent(), false);
+      Array<TextureAtlas.TextureAtlasData.Page> pages = data.getPages();
+      Pixmap[] pixmaps = new Pixmap[pages.size];
+      boolean missingKey = false;
+      for (int i = 0; i < pages.size; i++) {
+         TextureAtlas.TextureAtlasData.Page page = pages.get(i);
+         try {
+            byte[] fileBytes = page.textureFile.readBytes();
+            Pixmap pm = GameUtils.decodeEncryptedPixmap(fileBytes, key);
+            if (pm != null) {
+               pixmaps[i] = pm;
+            } else if (key == null) {
+               missingKey = true;
+            } else {
+               Gdx.app.error("EncryptedTextureAtlas", "Sai khoa giai ma " + page.textureFile.path());
+            }
+         } catch (Throwable e) {
+            Gdx.app.error("EncryptedTextureAtlas", "Loi doc/giai ma " + page.textureFile.path() + ": " + e);
+         }
+      }
+      return new PreparedAtlas(data, pixmaps, missingKey);
+   }
+
+   /** Render (GL) thread only: uploads pre-decoded {@link Pixmap}s to GPU textures and frees all CPU Pixmaps immediately. */
+   public static EncryptedTextureAtlas fromPrepared(PreparedAtlas prepared) {
+      try {
+         Array<TextureAtlas.TextureAtlasData.Page> pages = prepared.data.getPages();
+         for (int i = 0; i < pages.size; i++) {
+            TextureAtlas.TextureAtlasData.Page page = pages.get(i);
+            Pixmap pm = prepared.pagePixmaps[i];
+            if (pm != null) {
+               try {
+                  page.texture = new Texture(pm, page.format, page.useMipMaps);
+               } finally {
+                  pm.dispose();
+                  prepared.pagePixmaps[i] = null;
+               }
+            } else {
+               page.texture = createPlaceholderTexture();
+            }
+         }
+         return new EncryptedTextureAtlas(prepared.data);
+      } finally {
+         prepared.disposePixmaps();
+      }
+   }
+
    public static Texture loadEncryptedTexture(FileHandle file, Pixmap.Format format, boolean useMipMaps, byte[] key) {
       byte[] fileBytes = null;
-
+      Pixmap pixmap = null;
       try {
-         return GameUtils.decodeTexture(fileBytes = file.readBytes());
-      } catch (Exception decodeError) {
-         if (fileBytes == null || key == null) {
-            // Decryption key not received yet (opcode 59) or the file could not be read.
-            Gdx.app.error("EncryptedTextureAtlas", "Khong giai ma duoc " + file.path() + (key == null ? " (chua co khoa opcode 59)" : ""));
-            return createPlaceholderTexture();
+         fileBytes = file.readBytes();
+         pixmap = GameUtils.decodeEncryptedPixmap(fileBytes, key);
+         if (pixmap != null) {
+            return new Texture(pixmap, format, useMipMaps);
          }
-
-         try {
-            long start = System.currentTimeMillis();
-            byte[] decrypted = AesDecryptor.decryptAesCbc(fileBytes, key);
-            long decryptedAt = System.currentTimeMillis();
-            Pixmap pixmap = new Pixmap(decrypted, 0, decrypted.length);
-            Texture texture = new Texture(pixmap, format, useMipMaps);
-            pixmap.dispose();
-            long end = System.currentTimeMillis();
-            // Time the loading of each atlas page (runs on the render thread -> a slow page causes a hitch on map change)
-            if (end - start >= 30L) {
-               Gdx.app.log("EncryptedTextureAtlas", file.name() + " " + fileBytes.length / 1024 + " KB: giai ma " + (decryptedAt - start)
-                  + " ms, tao texture " + (end - decryptedAt) + " ms");
-            }
-            return texture;
-         } catch (Exception e) {
+         if (key == null) {
+            Gdx.app.error("EncryptedTextureAtlas", "Khong giai ma duoc " + file.path() + " (chua co khoa opcode 59)");
+         } else {
             Gdx.app.error("EncryptedTextureAtlas", "Sai khoa giai ma " + file.path());
-            return createPlaceholderTexture();
+         }
+         return createPlaceholderTexture();
+      } catch (Throwable e) {
+         Gdx.app.error("EncryptedTextureAtlas", "Loi tai texture " + file.path() + ": " + e);
+         return createPlaceholderTexture();
+      } finally {
+         if (pixmap != null) {
+            pixmap.dispose();
          }
       }
    }

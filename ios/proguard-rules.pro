@@ -33,8 +33,14 @@
 -keep public class com.tlnt.core.GameMain { public <init>(); }
 -keep class com.tlnt.ui.widget.KeyboardInsets { *; }
 -keep class com.tlnt.util.AesDecryptor { *; }
+-keep interface com.tlnt.util.AesDecryptor$Backend { *; }
+-keep class com.tlnt.util.AesDecryptor$* { *; }
 
 # ---------- Same as PC / Android ----------
+# Loaded dynamically via Class.forName("com.tlnt.net.KryoNetworkClient") in ServerPacketSender.
+-keep class com.tlnt.net.KryoNetworkClient { *; }
+-keep class com.tlnt.net.NetworkClient { *; }
+-keep interface com.tlnt.net.INetworkClient { *; }
 # Kryo packets: FieldSerializer writes fields IN NAME ORDER -> renaming = protocol mismatch with the server.
 -keep class com.tlnt.net.DataPacket { *; }
 -keep class com.tlnt.net.FragmentPacket { *; }

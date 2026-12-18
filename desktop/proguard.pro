@@ -17,6 +17,11 @@
 # Custom LWJGL3 backend class override (must keep exact class & method names for gdx-backend-lwjgl3!)
 -keep class com.badlogic.gdx.** { *; }
 
+# Loaded dynamically via Class.forName("com.tlnt.net.KryoNetworkClient") in ServerPacketSender.
+-keep class com.tlnt.net.KryoNetworkClient { *; }
+-keep class com.tlnt.net.NetworkClient { *; }
+-keep interface com.tlnt.net.INetworkClient { *; }
+
 # Kryo packets (KryoNet): FieldSerializer writes fields IN NAME ORDER -> renaming a field = protocol mismatch with the server.
 -keep class com.tlnt.net.DataPacket { *; }
 -keep class com.tlnt.net.FragmentPacket { *; }

@@ -1,6 +1,7 @@
 package com.tlnt.ios;
 
 import org.robovm.apple.coregraphics.CGRect;
+import org.robovm.apple.foundation.Foundation;
 import org.robovm.apple.foundation.NSAutoreleasePool;
 import org.robovm.apple.glkit.GLKViewDrawableStencilFormat;
 import org.robovm.apple.uikit.UIApplication;
@@ -9,10 +10,16 @@ import org.robovm.apple.uikit.UIKeyboardAnimation;
 import org.robovm.apple.uikit.UISceneConfiguration;
 import org.robovm.apple.uikit.UISceneConnectionOptions;
 import org.robovm.apple.uikit.UISceneSession;
+import org.robovm.apple.uikit.UISceneSessionRole;
 import org.robovm.apple.uikit.UIScreen;
 import org.robovm.apple.uikit.UIWindow;
 import org.robovm.apple.uikit.UIWindowScene;
 import org.robovm.objc.block.VoidBlock1;
+
+import java.io.File;
+import java.io.FileWriter;
+import java.io.PrintWriter;
+import java.io.StringWriter;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.backends.iosrobovm.IOSApplication;
@@ -78,8 +85,17 @@ public class IOSLauncher extends IOSApplication.Delegate {
         if (started) return;
         started = true;
         windowScene = scene;
-        AesDecryptor.backend = new JavaxAesBackend();
-        super.didFinishLaunching(application, launchOptions);
+        try {
+            AesDecryptor.backend = new JavaxAesBackend();
+        } catch (Throwable t) {
+            recordEarlyCrash("AesDecryptor.backend init failed (falling back to pure Java AES)", t);
+        }
+        try {
+            super.didFinishLaunching(application, launchOptions);
+        } catch (Throwable t) {
+            recordEarlyCrash("IOSApplication.didFinishLaunching failed", t);
+            throw t;
+        }
         // Soft keyboard height -> KeyboardInsets (core shifts the UI up when the focused field is covered). Hiding the keyboard also fires
         // KeyboardWillChangeFrame (frame moves off screen -> 0).
         UIWindow.Notifications.observeKeyboardWillChangeFrame(new VoidBlock1<UIKeyboardAnimation>() {
@@ -94,8 +110,11 @@ public class IOSLauncher extends IOSApplication.Delegate {
         // Older builds stored downloaded data under Documents/private/var/.../<old container id>/... (see FileStorage.getStorageRoot, iOS case):
         // no longer reachable -> delete it to free device storage.
         new Thread(() -> {
-            FileHandle stale = Gdx.files.external("private");
-            if (stale.exists()) stale.deleteDirectory();
+            try {
+                FileHandle stale = Gdx.files.external("private");
+                if (stale.exists()) stale.deleteDirectory();
+            } catch (Throwable ignored) {
+            }
         }, "cleanup-stale-data").start();
     }
 
@@ -104,12 +123,46 @@ public class IOSLauncher extends IOSApplication.Delegate {
     @Override
     public UISceneConfiguration getConfigurationForConnectingSceneSession(UIApplication application,
             UISceneSession connectingSceneSession, UISceneConnectionOptions options) {
-        UISceneConfiguration config = new UISceneConfiguration("Default", connectingSceneSession.getRole());
+        // Ignore external display / AirPlay mirroring sessions so they never re-trigger app startup.
+        UISceneSessionRole role = connectingSceneSession.getRole();
+        if (role == UISceneSessionRole.ExternalDisplay || role == UISceneSessionRole.ExternalDisplayNonInteractive) {
+            return null;
+        }
+        UISceneConfiguration config = new UISceneConfiguration("Default", role);
         config.setDelegateClass(IOSSceneDelegate.class);
         return config;
     }
 
+    private static void recordEarlyCrash(String stage, Throwable t) {
+        try {
+            StringWriter sw = new StringWriter();
+            PrintWriter pw = new PrintWriter(sw);
+            pw.println("[LGLV-iOS-CRASH] " + stage);
+            t.printStackTrace(pw);
+            pw.flush();
+            String report = sw.toString();
+            System.err.println(report);
+            try {
+                Foundation.log("%@", new org.robovm.apple.foundation.NSString(report));
+            } catch (Throwable ignored) {
+            }
+            String home = System.getProperty("user.home");
+            if (home != null && !home.isEmpty()) {
+                File docs = new File(home, "Documents");
+                if (!docs.exists()) docs.mkdirs();
+                try (FileWriter fw = new FileWriter(new File(docs, "ios-early-crash.txt"), true)) {
+                    fw.write(report);
+                    fw.write("\n");
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     public static void main(String[] argv) {
+        Thread.setDefaultUncaughtExceptionHandler((thread, throwable) ->
+            recordEarlyCrash("Uncaught on thread " + thread.getName(), throwable)
+        );
         NSAutoreleasePool pool = new NSAutoreleasePool();
         UIApplication.main(argv, null, IOSLauncher.class);
         pool.close();

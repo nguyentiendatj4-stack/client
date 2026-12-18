@@ -1,11 +1,13 @@
 package com.tlnt.core.asset;
 
+import com.badlogic.gdx.Application;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.g2d.TextureAtlas;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.ObjectMap;
 import com.badlogic.gdx.utils.ObjectSet;
+import com.tlnt.core.GameState;
 import com.tlnt.core.TaskScheduler;
 import com.tlnt.engine.util.NamedPair;
 import com.tlnt.thirdparty.spine.AnimationState;
@@ -31,16 +33,34 @@ import java.util.concurrent.TimeUnit;
 public final class SkeletonLoader {
    public static final ObjectMap<String, SkeletonCacheEntry> skeletonCache = new ObjectMap<>();
    public static final ObjectSet<String> loadingKeys = new ObjectSet<>();
-   /** Total texture bytes kept for entries NOBODY is using — above this the least recently used entry is dropped. */
-   static final long IDLE_BUDGET_BYTES = 256L * 1024 * 1024;
+   /** Total texture bytes kept for idle entries on Desktop (128 MB) vs Mobile (64 MB) to keep RAM low without map-switch reloads. */
+   static final long IDLE_BUDGET_DESKTOP_BYTES = 128L * 1024 * 1024;
+   static final long IDLE_BUDGET_MOBILE_BYTES = 64L * 1024 * 1024;
    /** Entries released more recently than this are kept (map change -> coming straight back). */
    static final long MIN_IDLE_MS = 30_000L;
-   /** Entries idle longer than this are dropped even when under the budget. */
-   static final long MAX_IDLE_MS = 15 * 60_000L;
+   /** Entries idle longer than this are dropped even when under the budget (3 min mobile / 8 min desktop). */
+   static final long MAX_IDLE_DESKTOP_MS = 8 * 60_000L;
+   static final long MAX_IDLE_MOBILE_MS = 3 * 60_000L;
    private static final long SWEEP_EVERY_MS = 10_000L;
    /** Pair in use -> its cache entry (double release / releasing an unknown pair = ignored, no miscount). */
    private static final IdentityHashMap<NamedPair<?, ?>, SkeletonCacheEntry> LIVE = new IdentityHashMap<>();
    private static long lastSweepAt;
+
+   private static boolean isMobilePlatform() {
+      if (Gdx.app == null) {
+         return false;
+      }
+      Application.ApplicationType t = Gdx.app.getType();
+      return t == Application.ApplicationType.Android || t == Application.ApplicationType.iOS;
+   }
+
+   private static long idleBudgetBytes() {
+      return isMobilePlatform() ? IDLE_BUDGET_MOBILE_BYTES : IDLE_BUDGET_DESKTOP_BYTES;
+   }
+
+   private static long maxIdleMs() {
+      return isMobilePlatform() ? MAX_IDLE_MOBILE_MS : MAX_IDLE_DESKTOP_MS;
+   }
 
    public static void init() {
    }
@@ -83,9 +103,9 @@ public final class SkeletonLoader {
          } else if ((atlasFile = findExternalAtlas(name)) != null) {
             FileHandle skeletonFile = findExternalSkeletonFile(name);
             if (skeletonFile != null) {
-               EncryptedTextureAtlas encryptedAtlas = new EncryptedTextureAtlas(atlasFile);
+               // Offload disk I/O + AES decryption + CPU PNG decoding completely off the GL render thread!
                TaskScheduler.schedule(
-                     new SkeletonLoadTask(skeletonFile, scale / 100.0F, name, cacheKey, mixConfig, encryptedAtlas),
+                     new SkeletonLoadTask(atlasFile, skeletonFile, scale / 100.0F, name, cacheKey, mixConfig, GameState.atlasDecryptKey),
                      0L,
                      TimeUnit.MILLISECONDS);
             } else {
@@ -130,20 +150,32 @@ public final class SkeletonLoader {
    }
 
    /**
-    * Every {@link #SWEEP_EVERY_MS}: among unused entries (≥ {@link #MIN_IDLE_MS}) — drop those idle longer than {@link #MAX_IDLE_MS}, then
-    * if the remaining texture total exceeds {@link #IDLE_BUDGET_BYTES}, drop the least recently used ones until under the budget.
+    * Every {@link #SWEEP_EVERY_MS}: among unused entries (≥ {@link #MIN_IDLE_MS}) — drop those idle longer than {@link #maxIdleMs()}, then
+    * if the remaining texture total exceeds {@link #idleBudgetBytes()}, drop the least recently used ones until under the budget.
     */
    private static void sweep() {
+      sweepInternal(false);
+   }
+
+   /** Immediately disposes all currently unused (inUse == 0) skeleton atlases on low-memory warnings. Render thread only. */
+   public static void trimIdleNow() {
+      sweepInternal(true);
+   }
+
+   private static void sweepInternal(boolean aggressive) {
       long now = System.currentTimeMillis();
-      if (now - lastSweepAt < SWEEP_EVERY_MS) {
+      if (!aggressive && now - lastSweepAt < SWEEP_EVERY_MS) {
          return;
       }
       lastSweepAt = now;
+      long minIdle = aggressive ? 0L : MIN_IDLE_MS;
+      long maxIdle = aggressive ? 0L : maxIdleMs();
+      long budget = aggressive ? 0L : idleBudgetBytes();
       Array<String> idle = null;
       long idleBytes = 0;
       for (ObjectMap.Entry<String, SkeletonCacheEntry> e : skeletonCache.entries()) {
          SkeletonCacheEntry entry = e.value;
-         if (entry.inUse == 0 && entry.atlas != null && now - entry.idleSince >= MIN_IDLE_MS) {
+         if (entry.inUse == 0 && entry.atlas != null && now - entry.idleSince >= minIdle) {
             if (idle == null) {
                idle = new Array<>();
             }
@@ -160,7 +192,7 @@ public final class SkeletonLoader {
          if (entry == null) {
             continue;
          }
-         if (idleBytes <= IDLE_BUDGET_BYTES && now - entry.idleSince < MAX_IDLE_MS) {
+         if (!aggressive && idleBytes <= budget && now - entry.idleSince < maxIdle) {
             break; // from here on newer: keep
          }
          idleBytes -= entry.textureBytes();
@@ -237,6 +269,17 @@ public final class SkeletonLoader {
          }
          return null;
       }
+   }
+
+   static void failedAllowRetry(String cacheKey, boolean allowRetry) {
+      if (Gdx.app == null) {
+         return;
+      }
+      Gdx.app.postRunnable(() -> {
+         if (allowRetry) {
+            loadingKeys.remove(cacheKey);
+         }
+      });
    }
 
    /** A background thread finished loading an external skeleton file (.json or .skel): put it in the cache on the render thread (ObjectMap is not thread-safe). */
