@@ -143,8 +143,14 @@ public final class EncryptedTextureAtlas extends TextureAtlas {
             page.texture = loadEncryptedTexture(page.textureFile, page.format, page.useMipMaps, GameState.atlasDecryptKey);
          }
 
-         page.texture.setFilter(page.minFilter, page.magFilter);
-         page.texture.setWrap(page.uWrap, page.vWrap);
+         int tw = page.texture.getWidth();
+         int th = page.texture.getHeight();
+         boolean isPot = tw > 0 && th > 0 && (tw & (tw - 1)) == 0 && (th & (th - 1)) == 0;
+         Texture.TextureFilter minF = (!isPot && page.minFilter.isMipMap()) ? Texture.TextureFilter.Linear : page.minFilter;
+         Texture.TextureWrap uW = isPot ? page.uWrap : Texture.TextureWrap.ClampToEdge;
+         Texture.TextureWrap vW = isPot ? page.vWrap : Texture.TextureWrap.ClampToEdge;
+         page.texture.setFilter(minF, page.magFilter);
+         page.texture.setWrap(uW, vW);
          this.getTextures().add(page.texture);
       }
 

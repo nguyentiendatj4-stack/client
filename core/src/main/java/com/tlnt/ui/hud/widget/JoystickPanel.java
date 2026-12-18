@@ -1,5 +1,7 @@
 package com.tlnt.ui.hud.widget;
 
+import com.badlogic.gdx.Application;
+import com.badlogic.gdx.Gdx;
 import com.tlnt.engine.input.InputHandler;
 import com.tlnt.engine.render.RenderContext;
 import com.tlnt.ui.window.GamePanel;
@@ -10,7 +12,8 @@ public final class JoystickPanel extends GamePanel {
    public JoystickPanel(RenderContext renderContext) {
       super(renderContext);
       this.setSize(248.0F, 248.0F);
-      this.setPosition(42.0F, 38.0F);
+      boolean isIOS = Gdx.app != null && Gdx.app.getType() == Application.ApplicationType.iOS;
+      this.setPosition(isIOS ? 76.0F : 42.0F, 92.0F);
       this.add(this.joystick = new MovementJoystick(this, 44.0F, super.renderContext)).grow();
       this.joystick.setKnobRadius(56.0F);
    }

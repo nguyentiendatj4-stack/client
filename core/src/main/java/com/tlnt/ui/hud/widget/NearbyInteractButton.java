@@ -16,9 +16,9 @@ public final class NearbyInteractButton extends ShapeButton {
       super(renderContext);
       this.setSize(74.0F, 74.0F);
       if (Gdx.app.getType() != Application.ApplicationType.iOS) {
-         this.setPosition((float)(WorldConfig.VIEWPORT_WIDTH - 438), 286.0F, 20);
+         this.setPosition((float)(WorldConfig.VIEWPORT_WIDTH - 438), 378.0F, 20);
       } else {
-         this.setPosition((float)(WorldConfig.VIEWPORT_WIDTH - 548), 286.0F, 20);
+         this.setPosition((float)(WorldConfig.VIEWPORT_WIDTH - 548), 378.0F, 20);
       }
       this.addListener(new LogoutClickListener(this));
    }

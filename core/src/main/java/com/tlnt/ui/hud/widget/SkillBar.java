@@ -15,7 +15,7 @@ public final class SkillBar extends GamePanel {
       super(renderContext);
       this.setSize(528.0F, 434.0F);
       float posX = (float)(WorldConfig.VIEWPORT_WIDTH - (Gdx.app.getType() != Application.ApplicationType.iOS ? 22 : 132));
-      this.setPosition(posX, 20.0F, 20);
+      this.setPosition(posX, 112.0F, 20);
       SkillBar bar = this;
       this.skillButtons = new SkillButton[6];
       this.skillButtons[0] = new SkillButton(super.renderContext);

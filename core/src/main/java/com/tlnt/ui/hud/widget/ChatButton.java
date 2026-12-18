@@ -16,9 +16,9 @@ public final class ChatButton extends ShapeButton {
       super(renderContext);
       this.setSize(80.0F, 80.0F);
       if (Gdx.app.getType() != Application.ApplicationType.iOS) {
-         this.setPosition((float)(WorldConfig.VIEWPORT_WIDTH - 70), 468.0F, 20);
+         this.setPosition((float)(WorldConfig.VIEWPORT_WIDTH - 70), 560.0F, 20);
       } else {
-         this.setPosition((float)(WorldConfig.VIEWPORT_WIDTH - 180), 468.0F, 20);
+         this.setPosition((float)(WorldConfig.VIEWPORT_WIDTH - 180), 560.0F, 20);
       }
       this.addListener(new DuelRequestClickListener(this));
    }

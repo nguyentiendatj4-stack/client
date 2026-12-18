@@ -22,7 +22,7 @@ public final class HudSkillButton1 extends ShapeButton {
       super(renderContext);
       this.setSize(96.0F, 96.0F);
       float posX = (float)(WorldConfig.VIEWPORT_WIDTH - (Gdx.app.getType() != Application.ApplicationType.iOS ? 482 : 592));
-      this.setPosition(posX, 148.0F, 20);
+      this.setPosition(posX, 240.0F, 20);
       this.addListener(new HudSkillDepositClickListener(this));
    }
 

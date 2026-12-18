@@ -55,10 +55,10 @@ public final class GameScreen extends BaseScreen {
          ctx.drawText(FontManager.DEFAULT_FONT, DebugCursorText.text, cursorPos.x, cursorPos.y + 20.0F, Anchor.CENTER, 30.0F, this.tmpCursorColor);
       }
 
-      // iPhone: rounded corners + home indicator cover the bottom-left corner -> push the text up / inwards
+      // iPhone: keep Zoom/FPS/Ping neatly below the raised joystick and clear of rounded corners
       boolean isIOS = Gdx.app.getType() == Application.ApplicationType.iOS;
-      float infoX = isIOS ? 40.0F : 10.0F;
-      float infoY = isIOS ? 50.0F : 10.0F;
+      float infoX = isIOS ? 76.0F : 10.0F;
+      float infoY = isIOS ? 22.0F : 10.0F;
       float zoom = ctx.getWorldCamera().zoom;
       if (zoom != this.lastOverlayZoom) {
          this.lastOverlayZoom = zoom;

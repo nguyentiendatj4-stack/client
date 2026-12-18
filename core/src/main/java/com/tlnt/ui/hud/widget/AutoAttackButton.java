@@ -17,7 +17,7 @@ public final class AutoAttackButton extends ShapeButton {
       super(renderContext);
       this.setSize(84.0F, 84.0F);
       float posX = (float)(WorldConfig.VIEWPORT_WIDTH - (Gdx.app.getType() != Application.ApplicationType.iOS ? 28 : 138));
-      this.setPosition(posX, 24.0F, 20);
+      this.setPosition(posX, 116.0F, 20);
       this.addListener(new AutoAttackClickListener(this));
    }
 

@@ -24,7 +24,7 @@ public final class MpPotionSlotButton extends ShapeButton {
       super(renderContext);
       this.setSize(86.0F, 86.0F);
       float posX = (float)(WorldConfig.VIEWPORT_WIDTH - (Gdx.app.getType() != Application.ApplicationType.iOS ? 574 : 684));
-      this.setPosition(posX, 26.0F, 20);
+      this.setPosition(posX, 118.0F, 20);
       this.addListener(new MpPotionSlotButtonClickListener(this));
       this.cooldownSprite = new DeformableSprite(TextureAsset.obtain("ui/27").getRegion());
       this.cooldownSprite.setColor(Color.BLACK);

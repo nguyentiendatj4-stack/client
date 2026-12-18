@@ -122,12 +122,14 @@ public final class LglvTerrainComponent extends BaseComponent {
             return;
          }
          Texture tex = cliffReg.getTexture();
-         if (tex.getUWrap() != Texture.TextureWrap.Repeat || tex.getVWrap() != Texture.TextureWrap.Repeat) {
-            tex.setWrap(Texture.TextureWrap.Repeat, Texture.TextureWrap.Repeat);
+         // OpenGL ES 2.0 (iOS/Android) renders NPOT textures with GL_REPEAT as solid black — always use ClampToEdge + UV tile chunks!
+         if (tex.getUWrap() != Texture.TextureWrap.ClampToEdge || tex.getVWrap() != Texture.TextureWrap.ClampToEdge) {
+            tex.setWrap(Texture.TextureWrap.ClampToEdge, Texture.TextureWrap.ClampToEdge);
          }
          float tileW = Math.max(64.0F, (float) cliffReg.getRegionWidth());
          float tileH = Math.max(64.0F, (float) cliffReg.getRegionHeight());
 
+         batch.setColor(0.95F, 0.94F, 0.92F, 1.0F);
          for (int i = 0; i < this.blocks.size; i++) {
             TerrainBlock b = this.blocks.get(i);
             if (b.oneWay || b.h <= 8.0F || b.w <= 8.0F) {
@@ -139,19 +141,48 @@ public final class LglvTerrainComponent extends BaseComponent {
             if (b.x + b.w < viewLeft || b.x > viewRight || b.y + b.h < viewBottom || b.y > viewTop) {
                continue;
             }
-            // Clip drawing horizontally to camera bounds for fast crisp tiling
             float dx0 = Math.max(b.x, viewLeft);
             float dx1 = Math.min(b.x + b.w, viewRight);
-            float dw = dx1 - dx0;
-            if (dw <= 0.0F) {
+            if (dx1 - dx0 <= 0.01F) {
                continue;
             }
-            float u1 = dx0 / tileW;
-            float u2 = dx1 / tileW;
-            float v2 = b.y / tileH;
-            float v1 = (b.y + b.h) / tileH;
-            batch.setColor(0.95F, 0.94F, 0.92F, 1.0F);
-            batch.draw(tex, dx0 / 100.0F, b.y / 100.0F, dw / 100.0F, b.h / 100.0F, u1, v1, u2, v2);
+            float dy0 = Math.max(b.y, viewBottom);
+            float dy1 = Math.min(b.y + b.h, viewTop);
+            float curY = dy0;
+            while (curY < dy1 - 0.01F) {
+               float modY = curY % tileH;
+               if (modY < 0.0F) {
+                  modY += tileH;
+               }
+               if (modY >= tileH - 0.01F) {
+                  modY = 0.0F;
+               }
+               float segH = Math.min(dy1 - curY, tileH - modY);
+               if (segH <= 0.01F) {
+                  break;
+               }
+               float vBottom = Math.min(1.0F, 1.0F - (modY / tileH));
+               float vTop = Math.max(0.0F, 1.0F - ((modY + segH) / tileH));
+               float curX = dx0;
+               while (curX < dx1 - 0.01F) {
+                  float modX = curX % tileW;
+                  if (modX < 0.0F) {
+                     modX += tileW;
+                  }
+                  if (modX >= tileW - 0.01F) {
+                     modX = 0.0F;
+                  }
+                  float segW = Math.min(dx1 - curX, tileW - modX);
+                  if (segW <= 0.01F) {
+                     break;
+                  }
+                  float u1 = Math.max(0.0F, modX / tileW);
+                  float u2 = Math.min(1.0F, (modX + segW) / tileW);
+                  batch.draw(tex, curX / 100.0F, curY / 100.0F, segW / 100.0F, segH / 100.0F, u1, vBottom, u2, vTop);
+                  curX += segW;
+               }
+               curY += segH;
+            }
          }
          batch.setColor(1.0F, 1.0F, 1.0F, 1.0F);
       } else {
@@ -162,11 +193,11 @@ public final class LglvTerrainComponent extends BaseComponent {
          TextureRegion lMid   = this.ledgeMidTex   != null ? this.ledgeMidTex.getRegion()   : null;
          TextureRegion lRight = this.ledgeRightTex != null ? this.ledgeRightTex.getRegion() : null;
 
-         // 1) Overhanging painterly grass cap along every solid ground top!
+         // 1) Overhanging painterly grass cap along every solid ground top (GLES2-safe ClampToEdge tiling!)
          if (grassReg != null) {
             Texture gTex = grassReg.getTexture();
-            if (gTex.getUWrap() != Texture.TextureWrap.Repeat || gTex.getVWrap() != Texture.TextureWrap.ClampToEdge) {
-               gTex.setWrap(Texture.TextureWrap.Repeat, Texture.TextureWrap.ClampToEdge);
+            if (gTex.getUWrap() != Texture.TextureWrap.ClampToEdge || gTex.getVWrap() != Texture.TextureWrap.ClampToEdge) {
+               gTex.setWrap(Texture.TextureWrap.ClampToEdge, Texture.TextureWrap.ClampToEdge);
             }
             float gTileW = Math.max(64.0F, (float) grassReg.getRegionWidth());
             float capH = 84.0F;
@@ -184,23 +215,37 @@ public final class LglvTerrainComponent extends BaseComponent {
                }
                float dx0 = Math.max(b.x, viewLeft);
                float dx1 = Math.min(b.x + b.w, viewRight);
-               float dw = dx1 - dx0;
-               if (dw <= 0.0F) {
+               if (dx1 - dx0 <= 0.01F) {
                   continue;
                }
-               float u1 = dx0 / gTileW;
-               float u2 = dx1 / gTileW;
                // Drape 56% over cliff lip, rise 44% softly behind player's feet
                float drawY = topY - capH * 0.56F;
-               batch.draw(gTex, dx0 / 100.0F, drawY / 100.0F, dw / 100.0F, capH / 100.0F, u1, 1.0F, u2, 0.0F);
+               float curX = dx0;
+               while (curX < dx1 - 0.01F) {
+                  float modX = curX % gTileW;
+                  if (modX < 0.0F) {
+                     modX += gTileW;
+                  }
+                  if (modX >= gTileW - 0.01F) {
+                     modX = 0.0F;
+                  }
+                  float segW = Math.min(dx1 - curX, gTileW - modX);
+                  if (segW <= 0.01F) {
+                     break;
+                  }
+                  float u1 = Math.max(0.0F, modX / gTileW);
+                  float u2 = Math.min(1.0F, (modX + segW) / gTileW);
+                  batch.draw(gTex, curX / 100.0F, drawY / 100.0F, segW / 100.0F, capH / 100.0F, u1, 1.0F, u2, 0.0F);
+                  curX += segW;
+               }
             }
          }
 
-         // 2) Sculpted 3-slice mossy-stone & bamboo-deck one-way upper platforms (batched by texture: 3 GPU flushes instead of 3*N!)
+         // 2) Sculpted 3-slice mossy-stone & bamboo-deck one-way upper platforms (batched by texture + GLES2-safe ClampToEdge!)
          if (lLeft != null && lMid != null && lRight != null) {
             Texture midTex = lMid.getTexture();
-            if (midTex.getUWrap() != Texture.TextureWrap.Repeat || midTex.getVWrap() != Texture.TextureWrap.ClampToEdge) {
-               midTex.setWrap(Texture.TextureWrap.Repeat, Texture.TextureWrap.ClampToEdge);
+            if (midTex.getUWrap() != Texture.TextureWrap.ClampToEdge || midTex.getVWrap() != Texture.TextureWrap.ClampToEdge) {
+               midTex.setWrap(Texture.TextureWrap.ClampToEdge, Texture.TextureWrap.ClampToEdge);
             }
             float ledgeH = 114.0F;
             float leftW  = 84.0F;
@@ -221,7 +266,7 @@ public final class LglvTerrainComponent extends BaseComponent {
                float capW = b.w <= leftW + rightW ? b.w * 0.5F : leftW;
                batch.draw(lLeft, b.x / 100.0F, drawY / 100.0F, capW / 100.0F, ledgeH / 100.0F);
             }
-            // Pass B: all tiled middle spans (1 texture bind)
+            // Pass B: all tiled middle spans (1 texture bind, ClampToEdge UV chunks [0..1] for iOS/Android GLES2!)
             for (int i = 0; i < this.blocks.size; i++) {
                TerrainBlock b = this.blocks.get(i);
                if ((!b.oneWay && b.h > 8.0F) || b.w <= leftW + rightW || isBorderWall(b, mapW, mapH)) {
@@ -233,9 +278,19 @@ public final class LglvTerrainComponent extends BaseComponent {
                }
                float drawY = topY - ledgeH * 0.86F;
                float midX0 = b.x + leftW;
-               float midW  = b.w - leftW - rightW;
-               float u2 = midW / midTileW;
-               batch.draw(midTex, midX0 / 100.0F, drawY / 100.0F, midW / 100.0F, ledgeH / 100.0F, 0.0F, 1.0F, u2, 0.0F);
+               float midX1 = b.x + b.w - rightW;
+               float curX = midX0;
+               while (curX < midX1 - 0.01F) {
+                  float segW = Math.min(midX1 - curX, midTileW);
+                  if (segW <= 0.01F) {
+                     break;
+                  }
+                  if (curX + segW >= viewLeft && curX <= viewRight) {
+                     float u2 = Math.min(1.0F, segW / midTileW);
+                     batch.draw(midTex, curX / 100.0F, drawY / 100.0F, segW / 100.0F, ledgeH / 100.0F, 0.0F, 1.0F, u2, 0.0F);
+                  }
+                  curX += segW;
+               }
             }
             // Pass C: all right caps (1 texture bind)
             for (int i = 0; i < this.blocks.size; i++) {

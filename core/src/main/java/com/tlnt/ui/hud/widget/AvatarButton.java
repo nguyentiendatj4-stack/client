@@ -15,7 +15,7 @@ public final class AvatarButton extends ShapeButton {
       super(renderContext);
       this.setSize(214.0F, 214.0F);
       float posX = (float)(WorldConfig.VIEWPORT_WIDTH - (Gdx.app.getType() != Application.ApplicationType.iOS ? 82 : 192));
-      this.setPosition(posX, 88.0F, 20);
+      this.setPosition(posX, 180.0F, 20);
       this.addListener(new AvatarButtonClickListener(this));
    }
 
