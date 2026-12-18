@@ -18,11 +18,17 @@ public final class MailAttachmentQuantityCallback implements QuantityInputDialog
       int quantity = 1;
 
       try {
-         quantity = Integer.parseInt(text);
+         quantity = Integer.parseInt(text == null ? "" : text.trim());
       } catch (Exception e) {
       }
 
-      if (quantity > 0 && quantity <= this.itemInfo.quantity) {
+      if (quantity <= 0) {
+         quantity = 1;
+      } else if (quantity > this.itemInfo.quantity) {
+         quantity = this.itemInfo.quantity;
+      }
+
+      if (quantity > 0) {
          GameState.mailbox.addComposeAttachment(new Item(this.itemInfo, quantity));
          GameMain.instance.getLoginScreen().debugScrollPane.refreshHudState();
       }

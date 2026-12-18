@@ -17,11 +17,17 @@ public final class CraftItemQuantityCallback implements QuantityInputDialog.Inpu
       int quantity = 1;
 
       try {
-         quantity = Integer.parseInt(text);
+         quantity = Integer.parseInt(text == null ? "" : text.trim());
       } catch (Exception e) {
       }
 
-      if (quantity > 0 && quantity <= this.item.quantity) {
+      if (quantity <= 0) {
+         quantity = 1;
+      } else if (quantity > this.item.quantity) {
+         quantity = this.item.quantity;
+      }
+
+      if (quantity > 0) {
          ServerPacketSender.getInstance().sendCraftItem(this.item.slotIndex, quantity);
       }
    }

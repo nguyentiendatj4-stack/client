@@ -89,11 +89,12 @@ public class Scene2dScreen extends ScreenAdapter {
 
    @Override
    public final void render(float delta) {
-      // The soft keyboard (Android/iOS) covers the focused field -> shift the UI camera so the field sits right above the keyboard.
+      // The soft keyboard (Android/iOS) covers the focused field -> shift the UI camera so the field (and any QuantityInputDialog buttons) sits above the keyboard.
       // Keyboard height is written to KeyboardInsets by the launcher; recomputed when the keyboard resizes or the focused field changes.
       int kbVersion = KeyboardInsets.getVersion();
       Actor focused = this.stage.getKeyboardFocus();
-      if (this.lastKeyboardAdjustVersion != kbVersion || this.lastKeyboardFocus != focused) {
+      boolean holdShiftDuringTap = focused == null && this.lastKeyboardFocus != null && Gdx.input.isTouched();
+      if (!holdShiftDuringTap && (this.lastKeyboardAdjustVersion != kbVersion || this.lastKeyboardFocus != focused)) {
          this.lastKeyboardAdjustVersion = kbVersion;
          this.lastKeyboardFocus = focused;
          Camera camera = this.stage.getCamera();
@@ -105,10 +106,18 @@ public class Scene2dScreen extends ScreenAdapter {
          if (focused != null && kbPixels > 0.0F && viewport.getScreenHeight() > 0) {
             // FitViewport has black bars: drop the bottom bar, then convert pixels -> UI units.
             float kbTop = (kbPixels - (float)viewport.getScreenY()) * worldHeight / (float)viewport.getScreenHeight() + 40.0F;
-            Vector2 bottom = focused.localToStageCoordinates(new Vector2(0.0F, 0.0F));
-            if (bottom.y < kbTop) {
-               float top = bottom.y + focused.getHeight();
-               shift = Math.min(kbTop - bottom.y, Math.max(0.0F, worldHeight - top));
+            Actor anchor = focused;
+            for (Actor p = focused.getParent(); p != null; p = p.getParent()) {
+               if (p instanceof com.tlnt.ui.window.action.QuantityInputDialog) {
+                  anchor = p;
+                  break;
+               }
+            }
+            Vector2 bottom = anchor.localToStageCoordinates(new Vector2(0.0F, 0.0F));
+            float anchorBottomY = (anchor instanceof com.tlnt.ui.window.action.QuantityInputDialog) ? bottom.y + 60.0F : bottom.y;
+            float anchorTopY = bottom.y + anchor.getHeight();
+            if (anchorBottomY < kbTop) {
+               shift = Math.min(kbTop - anchorBottomY, Math.max(0.0F, worldHeight - anchorTopY));
             }
          }
 

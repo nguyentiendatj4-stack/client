@@ -12,13 +12,21 @@ public final class QuantityInputEnterListener extends InputListener {
 
    @Override
    public final boolean keyDown(InputEvent event, int keycode) {
-      if (keycode != 66) {
-         if (keycode != 160) {
-            return false;
-         }
+      if (keycode != 66 && keycode != 160) {
+         return false;
       }
 
-      this.dialog.confirmInput();
+      this.dialog.handleEnterKey();
+      return true;
+   }
+
+   @Override
+   public final boolean keyTyped(InputEvent event, char character) {
+      if (character != '\r' && character != '\n') {
+         return false;
+      }
+
+      this.dialog.handleEnterKey();
       return true;
    }
 }

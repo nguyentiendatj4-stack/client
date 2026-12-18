@@ -17,7 +17,7 @@ public final class BuyQuantityCallback implements QuantityInputDialog.InputCallb
       int quantity = 0;
 
       try {
-         quantity = Integer.parseInt(text);
+         quantity = Integer.parseInt(text == null ? "" : text.trim());
       } catch (Exception e) {
       }
 

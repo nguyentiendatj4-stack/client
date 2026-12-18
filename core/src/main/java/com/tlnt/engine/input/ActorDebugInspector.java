@@ -49,7 +49,14 @@ public final class ActorDebugInspector extends InputAdapter {
 
    @Override
    public final boolean touchDown(int screenX, int screenY, int pointer, int button) {
-      this.stage.setKeyboardFocus(null);
+      Actor focus = this.stage.getKeyboardFocus();
+      if (focus != null) {
+         this.stage.screenToStageCoordinates(this.tmpStageCoords.set((float)screenX, (float)screenY));
+         Actor hit = this.stage.hit(this.tmpStageCoords.x, this.tmpStageCoords.y, true);
+         if (hit == null || !hit.isDescendantOf(focus)) {
+            this.stage.setKeyboardFocus(null);
+         }
+      }
       return super.touchDown(screenX, screenY, pointer, button);
    }
 }

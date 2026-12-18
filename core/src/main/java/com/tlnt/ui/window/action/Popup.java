@@ -33,7 +33,7 @@ public abstract class Popup extends Dialog {
          float stageY = stagePos.y;
          Actor hitActor;
          if ((hitActor = this.hit(stageX - this.getX(), stageY - this.getY(), true)) == null || !hitActor.isDescendantOf(this)) {
-            this.hide();
+            this.onOutsideClick();
          }
       } else {
          InputHandler.getInstance();
@@ -46,13 +46,20 @@ public abstract class Popup extends Dialog {
       super.draw(batch, parentAlpha);
    }
 
+   protected void onOutsideClick() {
+      this.hide();
+   }
+
    public void drawBackground() {
    }
 
    @Override
    public void onClose() {
       if (this.getStage() != null) {
-         this.getStage().setKeyboardFocus(null);
+         Actor focus = this.getStage().getKeyboardFocus();
+         if (focus != null && focus.isDescendantOf(this)) {
+            this.getStage().setKeyboardFocus(null);
+         }
       }
    }
 
