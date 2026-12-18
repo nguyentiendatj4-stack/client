@@ -28,6 +28,8 @@ import com.badlogic.gdx.backends.iosrobovm.IOSApplicationConfiguration;
 import com.badlogic.gdx.backends.iosrobovm.IOSAudio;
 import com.badlogic.gdx.backends.iosrobovm.IOSInput;
 import com.tlnt.core.GameMain;
+import com.tlnt.core.asset.SkeletonLoader;
+import com.tlnt.engine.render.TextureAsset;
 import com.tlnt.ui.widget.KeyboardInsets;
 import com.tlnt.util.AesDecryptor;
 
@@ -156,6 +158,20 @@ public class IOSLauncher extends IOSApplication.Delegate {
                 }
             }
         } catch (Throwable ignored) {
+        }
+    }
+
+    @Override
+    public void didReceiveMemoryWarning(UIApplication application) {
+        super.didReceiveMemoryWarning(application);
+        if (Gdx.app != null) {
+            Gdx.app.postRunnable(new Runnable() {
+                @Override
+                public void run() {
+                    TextureAsset.trimIdleNow();
+                    SkeletonLoader.trimIdleNow();
+                }
+            });
         }
     }
 

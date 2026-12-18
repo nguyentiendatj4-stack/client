@@ -20,6 +20,13 @@ import com.tlnt.util.GameUtils;
 
 public final class GameScreen extends BaseScreen {
    public LoginDialogManager active;
+   private final Vector2 tmpCursorPos = new Vector2();
+   private final Color tmpCursorColor = new Color(1.0F, 1.0F, 1.0F, 1.0F);
+   private float lastOverlayZoom = Float.NaN;
+   private String cachedZoomText = "";
+   private int lastOverlayFps = -1;
+   private long lastOverlayPing = Long.MIN_VALUE;
+   private String cachedFpsPingText = "";
 
    @Override
    public final void onShow() {
@@ -39,29 +46,33 @@ public final class GameScreen extends BaseScreen {
    public final void renderOverlay(RenderContext ctx, float delta) {
       ctx.beginHudBatch();
       if (!DebugCursorText.text.isEmpty()) {
-         Vector2 cursorPos = this.getStage().screenToStageCoordinates(new Vector2((float)Gdx.input.getX(), (float)Gdx.input.getY()));
+         Vector2 cursorPos = this.getStage().screenToStageCoordinates(this.tmpCursorPos.set((float)Gdx.input.getX(), (float)Gdx.input.getY()));
          float phase = (float)(System.currentTimeMillis() % 3000L) / 3000.0F;
          float red = 0.5F + 0.5F * MathUtils.sin((float) (Math.PI * 2) * phase);
          float green = 0.5F + 0.5F * MathUtils.sin((float) (Math.PI * 2) * phase + (float) (Math.PI * 2.0 / 3.0));
-         phase = 0.5F + 0.5F * MathUtils.sin((float) (Math.PI * 2) * phase + (float) (Math.PI * 4.0 / 3.0));
-         Color cursorColor = new Color(red, green, phase, 1.0F);
-         ctx.drawText(FontManager.DEFAULT_FONT, DebugCursorText.text, cursorPos.x, cursorPos.y + 20.0F, Anchor.CENTER, 30.0F, cursorColor);
+         float blue = 0.5F + 0.5F * MathUtils.sin((float) (Math.PI * 2) * phase + (float) (Math.PI * 4.0 / 3.0));
+         this.tmpCursorColor.set(red, green, blue, 1.0F);
+         ctx.drawText(FontManager.DEFAULT_FONT, DebugCursorText.text, cursorPos.x, cursorPos.y + 20.0F, Anchor.CENTER, 30.0F, this.tmpCursorColor);
       }
 
       // iPhone: rounded corners + home indicator cover the bottom-left corner -> push the text up / inwards
       boolean isIOS = Gdx.app.getType() == Application.ApplicationType.iOS;
       float infoX = isIOS ? 40.0F : 10.0F;
       float infoY = isIOS ? 50.0F : 10.0F;
-      ctx.drawText(FontManager.PLAIN_FONT, "Zoom: " + ctx.getWorldCamera().zoom, infoX, infoY + 20.0F, Anchor.MIDDLE_LEFT, 20.0F, Color.WHITE);
-      ctx.drawText(
-         FontManager.PLAIN_FONT,
-         "FPS: " + Gdx.graphics.getFramesPerSecond() + " - Ping: " + GameState.pingMs + " ms",
-         infoX,
-         infoY,
-         Anchor.MIDDLE_LEFT,
-         20.0F,
-         Color.WHITE
-      );
+      float zoom = ctx.getWorldCamera().zoom;
+      if (zoom != this.lastOverlayZoom) {
+         this.lastOverlayZoom = zoom;
+         this.cachedZoomText = "Zoom: " + zoom;
+      }
+      int fps = Gdx.graphics.getFramesPerSecond();
+      long ping = GameState.pingMs;
+      if (fps != this.lastOverlayFps || ping != this.lastOverlayPing) {
+         this.lastOverlayFps = fps;
+         this.lastOverlayPing = ping;
+         this.cachedFpsPingText = "FPS: " + fps + " - Ping: " + ping + " ms";
+      }
+      ctx.drawText(FontManager.PLAIN_FONT, this.cachedZoomText, infoX, infoY + 20.0F, Anchor.MIDDLE_LEFT, 20.0F, Color.WHITE);
+      ctx.drawText(FontManager.PLAIN_FONT, this.cachedFpsPingText, infoX, infoY, Anchor.MIDDLE_LEFT, 20.0F, Color.WHITE);
       Color statusColor = NetworkClient.connected ? Color.GREEN : (NetworkClient.connecting ? Color.GRAY : Color.RED);
       float statusAlpha = !NetworkClient.connected && NetworkClient.connecting ? GameUtils.oscillate(0.1F, 0.0F, 1.0F) : 1.0F;
       ctx.getShapeDrawer().setColorRGBA(statusColor.r, statusColor.g, statusColor.b, statusAlpha);

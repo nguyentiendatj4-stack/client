@@ -1,13 +1,17 @@
 package com.tlnt.android;
 
+import android.content.ComponentCallbacks2;
 import android.os.Bundle;
 import android.view.WindowManager;
 
+import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.backends.android.AndroidApplication;
 import com.badlogic.gdx.backends.android.AndroidApplicationConfiguration;
 import com.tlnt.core.GameMain;
+import com.tlnt.core.asset.SkeletonLoader;
+import com.tlnt.engine.render.TextureAsset;
 
-/** Android entry point. Mirrors the desktop launcher's back-buffer config (8888, 16-bit depth, 8-bit stencil). */
+/** Android entry point. 2D RGBA8888 + 8-bit stencil (0 depth buffer saves full-screen mobile VRAM/bandwidth). */
 public class AndroidLauncher extends AndroidApplication {
     private KeyboardHeightProvider keyboardHeight;
 
@@ -21,7 +25,7 @@ public class AndroidLauncher extends AndroidApplication {
         config.g = 8;
         config.b = 8;
         config.a = 8;
-        config.depth = 16;
+        config.depth = 0;
         config.stencil = 8;
         config.useImmersiveMode = true;
         config.useAccelerometer = false;
@@ -30,6 +34,20 @@ public class AndroidLauncher extends AndroidApplication {
         config.useWakelock = true;
         initialize(new GameMain(), config);
         keyboardHeight = new KeyboardHeightProvider(this);
+    }
+
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW && Gdx.app != null) {
+            Gdx.app.postRunnable(new Runnable() {
+                @Override
+                public void run() {
+                    TextureAsset.trimIdleNow();
+                    SkeletonLoader.trimIdleNow();
+                }
+            });
+        }
     }
 
     @Override

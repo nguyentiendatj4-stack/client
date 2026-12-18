@@ -122,7 +122,9 @@ public final class LglvTerrainComponent extends BaseComponent {
             return;
          }
          Texture tex = cliffReg.getTexture();
-         tex.setWrap(Texture.TextureWrap.Repeat, Texture.TextureWrap.Repeat);
+         if (tex.getUWrap() != Texture.TextureWrap.Repeat || tex.getVWrap() != Texture.TextureWrap.Repeat) {
+            tex.setWrap(Texture.TextureWrap.Repeat, Texture.TextureWrap.Repeat);
+         }
          float tileW = Math.max(64.0F, (float) cliffReg.getRegionWidth());
          float tileH = Math.max(64.0F, (float) cliffReg.getRegionHeight());
 
@@ -163,7 +165,9 @@ public final class LglvTerrainComponent extends BaseComponent {
          // 1) Overhanging painterly grass cap along every solid ground top!
          if (grassReg != null) {
             Texture gTex = grassReg.getTexture();
-            gTex.setWrap(Texture.TextureWrap.Repeat, Texture.TextureWrap.ClampToEdge);
+            if (gTex.getUWrap() != Texture.TextureWrap.Repeat || gTex.getVWrap() != Texture.TextureWrap.ClampToEdge) {
+               gTex.setWrap(Texture.TextureWrap.Repeat, Texture.TextureWrap.ClampToEdge);
+            }
             float gTileW = Math.max(64.0F, (float) grassReg.getRegionWidth());
             float capH = 84.0F;
             for (int i = 0; i < this.blocks.size; i++) {
@@ -192,15 +196,18 @@ public final class LglvTerrainComponent extends BaseComponent {
             }
          }
 
-         // 2) Sculpted 3-slice mossy-stone & bamboo-deck one-way upper platforms (ZERO ugly stilt poles!)
+         // 2) Sculpted 3-slice mossy-stone & bamboo-deck one-way upper platforms (batched by texture: 3 GPU flushes instead of 3*N!)
          if (lLeft != null && lMid != null && lRight != null) {
             Texture midTex = lMid.getTexture();
-            midTex.setWrap(Texture.TextureWrap.Repeat, Texture.TextureWrap.ClampToEdge);
+            if (midTex.getUWrap() != Texture.TextureWrap.Repeat || midTex.getVWrap() != Texture.TextureWrap.ClampToEdge) {
+               midTex.setWrap(Texture.TextureWrap.Repeat, Texture.TextureWrap.ClampToEdge);
+            }
             float ledgeH = 114.0F;
             float leftW  = 84.0F;
             float rightW = 84.0F;
             float midTileW = Math.max(64.0F, (float) lMid.getRegionWidth());
 
+            // Pass A: all left caps (1 texture bind)
             for (int i = 0; i < this.blocks.size; i++) {
                TerrainBlock b = this.blocks.get(i);
                if ((!b.oneWay && b.h > 8.0F) || b.w <= 12.0F || isBorderWall(b, mapW, mapH)) {
@@ -210,18 +217,41 @@ public final class LglvTerrainComponent extends BaseComponent {
                if (b.x + b.w < viewLeft || b.x > viewRight || topY + 40.0F < viewBottom || topY - ledgeH > viewTop) {
                   continue;
                }
-               float drawY = topY - ledgeH * 0.86F; // walkable top rests right on b.y + b.h!
+               float drawY = topY - ledgeH * 0.86F;
+               float capW = b.w <= leftW + rightW ? b.w * 0.5F : leftW;
+               batch.draw(lLeft, b.x / 100.0F, drawY / 100.0F, capW / 100.0F, ledgeH / 100.0F);
+            }
+            // Pass B: all tiled middle spans (1 texture bind)
+            for (int i = 0; i < this.blocks.size; i++) {
+               TerrainBlock b = this.blocks.get(i);
+               if ((!b.oneWay && b.h > 8.0F) || b.w <= leftW + rightW || isBorderWall(b, mapW, mapH)) {
+                  continue;
+               }
+               float topY = b.y + b.h;
+               if (b.x + b.w < viewLeft || b.x > viewRight || topY + 40.0F < viewBottom || topY - ledgeH > viewTop) {
+                  continue;
+               }
+               float drawY = topY - ledgeH * 0.86F;
+               float midX0 = b.x + leftW;
+               float midW  = b.w - leftW - rightW;
+               float u2 = midW / midTileW;
+               batch.draw(midTex, midX0 / 100.0F, drawY / 100.0F, midW / 100.0F, ledgeH / 100.0F, 0.0F, 1.0F, u2, 0.0F);
+            }
+            // Pass C: all right caps (1 texture bind)
+            for (int i = 0; i < this.blocks.size; i++) {
+               TerrainBlock b = this.blocks.get(i);
+               if ((!b.oneWay && b.h > 8.0F) || b.w <= 12.0F || isBorderWall(b, mapW, mapH)) {
+                  continue;
+               }
+               float topY = b.y + b.h;
+               if (b.x + b.w < viewLeft || b.x > viewRight || topY + 40.0F < viewBottom || topY - ledgeH > viewTop) {
+                  continue;
+               }
+               float drawY = topY - ledgeH * 0.86F;
                if (b.w <= leftW + rightW) {
                   float half = b.w * 0.5F;
-                  batch.draw(lLeft,  b.x / 100.0F, drawY / 100.0F, half / 100.0F, ledgeH / 100.0F);
                   batch.draw(lRight, (b.x + half) / 100.0F, drawY / 100.0F, half / 100.0F, ledgeH / 100.0F);
                } else {
-                  float midX0 = b.x + leftW;
-                  float midW  = b.w - leftW - rightW;
-                  batch.draw(lLeft,  b.x / 100.0F, drawY / 100.0F, leftW / 100.0F, ledgeH / 100.0F);
-                  float u1 = 0.0F;
-                  float u2 = midW / midTileW;
-                  batch.draw(midTex, midX0 / 100.0F, drawY / 100.0F, midW / 100.0F, ledgeH / 100.0F, u1, 1.0F, u2, 0.0F);
                   batch.draw(lRight, (b.x + b.w - rightW) / 100.0F, drawY / 100.0F, rightW / 100.0F, ledgeH / 100.0F);
                }
             }

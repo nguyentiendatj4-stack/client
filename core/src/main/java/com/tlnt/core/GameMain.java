@@ -68,12 +68,9 @@ public final class GameMain extends Game {
 
    @Override
    public final void render() {
-      if (GameUtils.hasElapsed(this.lastGcTime, 60000)) {
-         System.gc();
-         this.lastGcTime = System.currentTimeMillis();
+      if (!AudioManager.isFinished()) {
+         AudioManager.finishLoading();
       }
-
-      AudioManager.finishLoading();
       InputHandler.getInstance();
       if (InputHandler.isKeyJustPressed(com.badlogic.gdx.Input.Keys.F5)) {
          GameDataLoader.triggerManualUpdate();

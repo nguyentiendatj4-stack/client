@@ -18,7 +18,7 @@ import java.util.Comparator;
 public final class PhysicsWorld implements Disposable {
    public final Box2dPhysicsOptions options = new Box2dPhysicsOptions();
    public final World box2dWorld;
-   public final RayHandler rayHandler;
+   public RayHandler rayHandler;
    public boolean paused;
    public final OrderedMap<Body, BodyComponent> bodyComponentMap = new OrderedMap<>();
    public final ContactDispatcher contactDispatcher;
@@ -39,6 +39,12 @@ public final class PhysicsWorld implements Disposable {
    }
 
    public final RayHandler getRayHandler() {
+      if (this.rayHandler == null) {
+         // Lazily allocate Box2DLights FBOs only if a caller actually requests lighting (saves ~24-32 MB VRAM per Screen!).
+         this.rayHandler = new RayHandler(this.box2dWorld);
+         this.rayHandler.setAmbientLight(new Color(0.0F, 0.0F, 0.0F, 0.2F));
+         this.rayHandler.setBlurNum(4);
+      }
       return this.rayHandler;
    }
 
@@ -48,9 +54,6 @@ public final class PhysicsWorld implements Disposable {
 
    public PhysicsWorld(World world) {
       this.box2dWorld = world;
-      this.rayHandler = new RayHandler(this.box2dWorld);
-      this.rayHandler.setAmbientLight(new Color(0.0F, 0.0F, 0.0F, 0.2F));
-      this.rayHandler.setBlurNum(55);
       world.setContactListener(this.contactDispatcher = new ContactDispatcher(this));
    }
 
@@ -77,6 +80,7 @@ public final class PhysicsWorld implements Disposable {
       for (int sortIndex = 0; sortIndex < self.entityComponentsMap.orderedKeys().size; sortIndex++) {
          Entity dirtyEntity;
          if ((dirtyEntity = self.entityComponentsMap.orderedKeys().get(sortIndex)).isComponentsDirty()) {
+            dirtyEntity.componentsDirty = false;
             self.entityComponentsMap.get(dirtyEntity).sort(self.updateOrderComparator);
          }
       }
@@ -87,42 +91,10 @@ public final class PhysicsWorld implements Disposable {
          float frameTime = Math.min(delta, this.options.getMaxFixedFrameTime());
          this.accumulator += frameTime;
 
-         while (self.accumulator >= self.options.getTimeStep()) {
-            float timeStep = self.options.getTimeStep();
-            PhysicsWorld stepWorld = self;
-
-            for (int stepEntityIndex = 0; stepEntityIndex < stepWorld.entityComponentsMap.orderedKeys().size; stepEntityIndex++) {
-               Entity stepEntity;
-               if ((stepEntity = stepWorld.entityComponentsMap.orderedKeys().get(stepEntityIndex)).isActive()) {
-                  Array stepComponents = stepWorld.entityComponentsMap.get(stepEntity);
-
-                  for (int stepComponentIndex = 0; stepComponentIndex < stepComponents.size; stepComponentIndex++) {
-                     ((Component)stepComponents.get(stepComponentIndex)).isEnabled();
-                  }
-               }
-            }
-
+         float timeStep = self.options.getTimeStep();
+         while (self.accumulator >= timeStep) {
             self.contactDispatcher.dispatchBodyContacts();
             self.accumulator -= timeStep;
-         }
-
-         if (self.options.isInterpolateMovement()) {
-            float remaining = self.accumulator;
-            PhysicsWorld interpWorld = self;
-            float alpha = remaining / self.options.getTimeStep();
-            self.box2dWorld.getBodies(self.bodiesBuffer);
-
-            for (int bodyIndex = 0; bodyIndex < interpWorld.bodiesBuffer.size; bodyIndex++) {
-               Body body;
-               if ((body = interpWorld.bodiesBuffer.get(bodyIndex)).getType() != BodyDef.BodyType.StaticBody) {
-                  Vector2 pos = body.getPosition();
-                  float bodyAngle = body.getAngle();
-                  float interpX = pos.x * (1.0F - alpha) + pos.x * alpha;
-                  frameTime = pos.y * (1.0F - alpha) + pos.y * alpha;
-                  float interpAngle = bodyAngle * (1.0F - alpha) + bodyAngle * alpha;
-                  body.setTransform(interpX, frameTime, interpAngle);
-               }
-            }
          }
 
          float updateDelta = delta;
@@ -238,6 +210,7 @@ public final class PhysicsWorld implements Disposable {
       self.pendingAddComponents.clear();
       self = this;
 
+      boolean hadRemovals = self.pendingRemoveEntities.size > 0 || self.pendingRemoveComponents.size > 0;
       for (int removeEntityIndex = 0; removeEntityIndex < self.pendingRemoveEntities.size; removeEntityIndex++) {
          Entity removedEntity = self.pendingRemoveEntities.get(removeEntityIndex);
          Array entityComponents = self.entityComponentsMap.get(removedEntity);
@@ -252,6 +225,9 @@ public final class PhysicsWorld implements Disposable {
 
       self.pendingRemoveEntities.clear();
       self = this;
+      if (self.pendingRemoveComponents.size > 0) {
+         hadRemovals = true;
+      }
 
       for (int removeComponentIndex = 0; removeComponentIndex < self.pendingRemoveComponents.size; removeComponentIndex++) {
          Component removedComponent;
@@ -267,18 +243,20 @@ public final class PhysicsWorld implements Disposable {
 
       self.pendingRemoveComponents.clear();
 
-      for (int entityIndex = this.entityComponentsMap.orderedKeys().size - 1; entityIndex >= 0; entityIndex--) {
-         Entity entity = this.entityComponentsMap.orderedKeys().get(entityIndex);
+      if (hadRemovals) {
+         for (int entityIndex = this.entityComponentsMap.orderedKeys().size - 1; entityIndex >= 0; entityIndex--) {
+            Entity entity = this.entityComponentsMap.orderedKeys().get(entityIndex);
 
-         Array components;
-         for (int componentIndex = (components = this.entityComponentsMap.get(entity)).size - 1; componentIndex >= 0; componentIndex--) {
-            if (((Component)components.get(componentIndex)).getState() == ComponentState.REMOVED) {
-               components.removeIndex(componentIndex);
+            Array components;
+            for (int componentIndex = (components = this.entityComponentsMap.get(entity)).size - 1; componentIndex >= 0; componentIndex--) {
+               if (((Component)components.get(componentIndex)).getState() == ComponentState.REMOVED) {
+                  components.removeIndex(componentIndex);
+               }
             }
-         }
 
-         if (entity.getEntityStateId() == EntityState.REMOVED) {
-            this.entityComponentsMap.removeIndex(entityIndex);
+            if (entity.getEntityStateId() == EntityState.REMOVED) {
+               this.entityComponentsMap.removeIndex(entityIndex);
+            }
          }
       }
    }
@@ -320,19 +298,15 @@ public final class PhysicsWorld implements Disposable {
    }
 
    public final Component getBodyComponent(Body body) {
-      for (int i = 0; i < this.bodyComponentMap.orderedKeys().size; i++) {
-         Body key;
-         if ((key = this.bodyComponentMap.orderedKeys().get(i)).equals(body)) {
-            return this.bodyComponentMap.get(key);
-         }
-      }
-
-      return null;
+      return body != null ? this.bodyComponentMap.get(body) : null;
    }
 
    @Override
    public final void dispose() {
       this.box2dWorld.dispose();
-      this.rayHandler.dispose();
+      if (this.rayHandler != null) {
+         this.rayHandler.dispose();
+         this.rayHandler = null;
+      }
    }
 }

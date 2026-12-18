@@ -73,11 +73,17 @@ public class ItemSlotButton extends ShapeButton {
 
       if (this.item != null && this.item.starGrade != Item.StarGrade.NONE) {
          if (this.currentAnimFrames != null) {
+            // Scale 174x174 animated rarity frame (visible border 142px + orbiting spark) so its inner border matches
+            // standard 104x104 slots (ui/99) cleanly without spilling over adjacent slots or ItemInfoPopup titles.
+            float frameW = this.getWidth() * 1.08F;
+            float frameH = this.getHeight() * 1.08F;
             super.renderContext
-               .drawTexture(
+               .drawTextureSized(
                   TextureAsset.obtain("icon/" + this.currentAnimFrames[this.animFrameIndex]),
                   this.getX() + this.getWidth() / 2.0F,
                   this.getY() + this.getHeight() / 2.0F,
+                  frameW,
+                  frameH,
                   Anchor.CENTER
                );
          }
@@ -105,13 +111,22 @@ public class ItemSlotButton extends ShapeButton {
 
       if (this.item != null && this.item.template != null) {
          TextureAsset itemIcon = TextureAsset.obtain(this.item.template.iconPath);
+         float drawW = itemIcon.getWidth() * this.itemIconScale;
+         float drawH = itemIcon.getHeight() * this.itemIconScale;
+         float maxInnerW = this.getWidth() * 0.84F;
+         float maxInnerH = this.getHeight() * 0.84F;
+         if (drawW > maxInnerW || drawH > maxInnerH) {
+            float fit = Math.min(maxInnerW / Math.max(1.0F, drawW), maxInnerH / Math.max(1.0F, drawH));
+            drawW *= fit;
+            drawH *= fit;
+         }
          super.renderContext
             .drawTextureSized(
                itemIcon,
                this.getX() + this.getWidth() / 2.0F,
                this.getY() + this.getHeight() / 2.0F,
-               itemIcon.getWidth() * this.itemIconScale,
-               itemIcon.getHeight() * this.itemIconScale,
+               drawW,
+               drawH,
                Anchor.CENTER
             );
          if (this.showCount) {

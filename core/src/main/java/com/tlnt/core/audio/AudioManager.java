@@ -58,8 +58,14 @@ public final class AudioManager {
       return (int)(soundVolume * 100.0F);
    }
 
+   public static boolean isFinished() {
+      return assetManager.isFinished();
+   }
+
    public static void finishLoading() {
-      assetManager.finishLoading();
+      if (!assetManager.isFinished()) {
+         assetManager.finishLoading();
+      }
    }
 
    public static void playMusic(final String musicName) {
@@ -319,10 +325,13 @@ public final class AudioManager {
                if (Gdx.app != null && Gdx.app.getType() == com.badlogic.gdx.Application.ApplicationType.Desktop) {
                   try {
                      FileHandle cached = com.tlnt.util.FileStorage.getExternalFile("bgm_cache/" + musicName);
-                     byte[] raw = musicFile.readBytes();
-                     if (!cached.exists() || cached.length() != (long)raw.length) {
-                        cached.parent().mkdirs();
-                        cached.writeBytes(raw, false);
+                     long expectedLen = musicFile.length();
+                     if (!cached.exists() || (expectedLen > 0L && cached.length() != expectedLen)) {
+                        byte[] raw = musicFile.readBytes();
+                        if (!cached.exists() || cached.length() != (long)raw.length) {
+                           cached.parent().mkdirs();
+                           cached.writeBytes(raw, false);
+                        }
                      }
                      Music diskMusic = Gdx.audio.newMusic(cached);
                      diskMusicCache.put(stem, diskMusic);

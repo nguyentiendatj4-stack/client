@@ -43,6 +43,7 @@ public final class LoginScreen extends BaseScreen {
    public WorldMapEntity editorViewport;
    public LoginSceneController loginSceneController;
    public final Vector2 cameraTarget = new Vector2();
+   private final Vector2 tmpMoveDir = new Vector2();
 
    @Override
    public final void onShow() {
@@ -113,12 +114,13 @@ public final class LoginScreen extends BaseScreen {
 
          Vector2 moveDir;
          if ((moveDir = InputHandler.getInstance().getMoveDirection()) != null && moveDir.len2() > 0.010000001F) {
-            if ((moveDir = new Vector2(moveDir)).len2() > 1.0F) {
-               moveDir.nor();
+            this.tmpMoveDir.set(moveDir);
+            if (this.tmpMoveDir.len2() > 1.0F) {
+               this.tmpMoveDir.nor();
             }
 
-            this.cameraTarget.x = this.cameraTarget.x + moveDir.x * 5.0F * delta;
-            this.cameraTarget.y = this.cameraTarget.y + moveDir.y * 5.0F * delta;
+            this.cameraTarget.x = this.cameraTarget.x + this.tmpMoveDir.x * 5.0F * delta;
+            this.cameraTarget.y = this.cameraTarget.y + this.tmpMoveDir.y * 5.0F * delta;
          }
 
          float mapWidth = this.editorViewport.getMapWidth() / 100.0F;

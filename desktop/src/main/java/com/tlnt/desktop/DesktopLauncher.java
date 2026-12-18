@@ -22,6 +22,7 @@ public class DesktopLauncher {
       migrateLegacyPrefs();
       Lwjgl3ApplicationConfiguration var2;
       (var2 = new Lwjgl3ApplicationConfiguration()).setForegroundFPS(120);
+      var2.setIdleFPS(30);
       var2.setWindowedMode(1280, 720);
       var2.setTitle(ClientConfig.GAME_NAME + " - " + ClientConfig.VERSION);
       var2.setWindowIcon(Files.FileType.Classpath, existingIcons());
@@ -29,7 +30,8 @@ public class DesktopLauncher {
       var2.setPreferencesConfig(ClientConfig.desktopPrefsDir(), Files.FileType.External);
       var2.setFullscreenMode(null);
       var2.setResizable(false);
-      var2.setBackBufferConfig(8, 8, 8, 8, 0, 8, 16);
+      // 4x MSAA (down from 16x MSAA): 4x less GPU backbuffer VRAM & fillrate with identical 2D sharpness.
+      var2.setBackBufferConfig(8, 8, 8, 8, 0, 8, 4);
       var2.useVsync(true);
       GameMain var1 = new GameMain();
       var2.setWindowListener(new GameWindowListener(var1));

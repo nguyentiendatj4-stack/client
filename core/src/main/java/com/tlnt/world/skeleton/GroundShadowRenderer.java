@@ -50,12 +50,19 @@ public final class GroundShadowRenderer extends BaseComponent {
       }
    }
 
+   private TextureAsset cachedShadow;
+
    @Override
    public final void render(RenderContext ctx) {
+      if (this.speed <= 0.01F) {
+         return;
+      }
+      if (this.cachedShadow == null) {
+         this.cachedShadow = TextureAsset.obtain("shadow");
+      }
       ctx.setBatchColorRgba(1.0F, 1.0F, 1.0F, this.speed);
-      TextureAsset shadowTexture = TextureAsset.obtain("shadow");
       ctx.drawTextureSized(
-         shadowTexture, this.projectile.x, this.projectile.y, (float)(shadowTexture.getWidth() << 1), (float)shadowTexture.getHeight(), Anchor.CENTER
+         this.cachedShadow, this.projectile.x, this.projectile.y, (float)(this.cachedShadow.getWidth() << 1), (float)this.cachedShadow.getHeight(), Anchor.CENTER
       );
       ctx.resetBatchColor();
    }

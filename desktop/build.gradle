@@ -82,10 +82,13 @@ tasks.register('packageWin', Exec) {
         '--main-class', 'com.tlnt.desktop.DesktopLauncher',
         '--icon', "$rootDir/desktop/icon.ico",
         '--java-options', '-Xms64m',
-        '--java-options', '-Xmx1g',
+        '--java-options', '-Xmx768m',
+        '--java-options', '-XX:+UseG1GC',
+        '--java-options', '-XX:MaxGCPauseMillis=15',
         '--java-options', '-XX:G1PeriodicGCInterval=30000',
         '--java-options', '-XX:MinHeapFreeRatio=10',
         '--java-options', '-XX:MaxHeapFreeRatio=30',
+        '--java-options', '-XX:+UseStringDeduplication',
         '--java-options', '-Dfile.encoding=UTF-8',
         '--dest', outDir.absolutePath
 }

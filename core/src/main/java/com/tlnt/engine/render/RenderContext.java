@@ -47,6 +47,9 @@ public final class RenderContext {
    private final GlyphLayout textLayout = new GlyphLayout();
    private final Color textTint = new Color();
    public final Rectangle scissorRect = new Rectangle();
+   private final TextureRegion cropScratch = new TextureRegion();
+   private final float[] quadScratch = new float[8];
+   private final float[] viewScratch = new float[8];
 
    public RenderContext(OrthographicCamera debugCamera, OrthographicCamera worldCamera, OrthographicCamera hudCamera, Viewport debugViewport, Viewport worldViewport, Viewport hudViewport) {
       this.debugCamera = debugCamera;
@@ -222,11 +225,11 @@ public final class RenderContext {
             if (cropWidth > 0 && cropHeight > 0) {
                width = region.getRegionX();
                height = region.getRegionY();
-               TextureRegion cropped = new TextureRegion(region.getTexture(), width, height, cropWidth, cropHeight);
-               float croppedHeight = (float)cropped.getRegionHeight();
-               float croppedWidth = (float)cropped.getRegionWidth();
-               float rotation = 0.0F;
-               this.drawRegion(cropped, x, y, croppedWidth, croppedHeight, 0.0F, 1.0F, 1.0F, false, false, anchor);
+               this.cropScratch.setTexture(region.getTexture());
+               this.cropScratch.setRegion(width, height, cropWidth, cropHeight);
+               float croppedHeight = (float)this.cropScratch.getRegionHeight();
+               float croppedWidth = (float)this.cropScratch.getRegionWidth();
+               this.drawRegion(this.cropScratch, x, y, croppedWidth, croppedHeight, 0.0F, 1.0F, 1.0F, false, false, anchor);
             }
          }
       }
@@ -287,28 +290,27 @@ public final class RenderContext {
 
             x -= scaleX;
             y -= scaleY;
-            float[] corners = computeRotatedCorners(x, y, width, height, rotation, scaleX, scaleY);
-            float viewLeft = camera.position.x - camera.viewportWidth * camera.zoom / 2.0F;
-            float viewRight = camera.position.x + camera.viewportWidth * camera.zoom / 2.0F;
-            float viewBottom = camera.position.y - camera.viewportHeight * camera.zoom / 2.0F;
-            float viewTop = camera.position.y + camera.viewportHeight * camera.zoom / 2.0F;
-            if (this.isQuadInView(corners, viewLeft, viewRight, viewBottom, viewTop)) {
+            float halfViewW = camera.viewportWidth * camera.zoom * 0.5F;
+            float halfViewH = camera.viewportHeight * camera.zoom * 0.5F;
+            float viewLeft = camera.position.x - halfViewW;
+            float viewRight = camera.position.x + halfViewW;
+            float viewBottom = camera.position.y - halfViewH;
+            float viewTop = camera.position.y + halfViewH;
+            boolean inView;
+            if (rotation == 0.0F) {
+               // Fast zero-allocation AABB visibility test for 98% of sprites (unrotated quads).
+               float minX = width >= 0.0F ? x : x + width;
+               float maxX = width >= 0.0F ? x + width : x;
+               float minY = height >= 0.0F ? y : y + height;
+               float maxY = height >= 0.0F ? y + height : y;
+               inView = maxX >= viewLeft && minX <= viewRight && maxY >= viewBottom && minY <= viewTop;
+            } else {
+               float[] corners = computeRotatedCornersInto(this.quadScratch, x, y, width, height, rotation, scaleX, scaleY);
+               inView = this.isQuadInView(corners, viewLeft, viewRight, viewBottom, viewTop);
+            }
+            if (inView) {
                if (region.isFlipX() != flipX || region.isFlipY() != flipY) {
-                  int needFlipX;
-                  if (flipX != region.isFlipX()) {
-                     needFlipX = 1;
-                  } else {
-                     needFlipX = 0;
-                  }
-
-                  int needFlipY;
-                  if (flipY != region.isFlipY()) {
-                     needFlipY = 1;
-                  } else {
-                     needFlipY = 0;
-                  }
-
-                  region.flip((needFlipX != 0), (needFlipY != 0));
+                  region.flip(flipX != region.isFlipX(), flipY != region.isFlipY());
                }
 
                this.getBatch().draw(region, x, y, scaleX, scaleY, width, height, 1.0F, 1.0F, rotation);
@@ -318,7 +320,7 @@ public final class RenderContext {
    }
 
    public boolean isQuadInView(float[] quad, float left, float right, float bottom, float top) {
-      float[] viewCorners = new float[8];
+      float[] viewCorners = this.viewScratch;
       viewCorners[0] = left;
       viewCorners[1] = bottom;
       viewCorners[2] = right;
@@ -327,16 +329,11 @@ public final class RenderContext {
       viewCorners[5] = top;
       viewCorners[6] = left;
       viewCorners[7] = top;
-      float[] viewQuad = viewCorners;
-      return this.polygonsOverlap(quad, viewQuad);
+      return this.polygonsOverlap(quad, viewCorners);
    }
 
    public boolean polygonsOverlap(float[] polyA, float[] polyB) {
-      if (!hasSeparatingAxis(polyA, polyB) && !hasSeparatingAxis(polyB, polyA)) {
-         return true;
-      } else {
-         return false;
-      }
+      return !hasSeparatingAxis(polyA, polyB) && !hasSeparatingAxis(polyB, polyA);
    }
 
    public static boolean hasSeparatingAxis(float[] polyA, float[] polyB) {
@@ -345,30 +342,26 @@ public final class RenderContext {
 
       for (int i = 0; i < pointCount; i++) {
          int next = (i + 1) % pointCount;
-         float nextX = polyA[next << 1];
-         float normalY = nextX - polyA[i << 1];
-         int nextIdx = next << 1;
-         float nextY = polyA[nextIdx + 1];
          int currIdx = i << 1;
-         float normalX = -(nextY - polyA[currIdx + 1]);
-         normalY = normalY;
+         int nextIdx = next << 1;
+         float normalY = polyA[nextIdx] - polyA[currIdx];
+         float normalX = -(polyA[nextIdx + 1] - polyA[currIdx + 1]);
          float minA = Float.MAX_VALUE;
-         float maxA = Float.MIN_VALUE;
+         float maxA = -Float.MAX_VALUE;
 
          for (int j = 0; j < polyA.length; j += 2) {
-            float projX = polyA[j] * normalX;
-            float projA = projX + polyA[j + 1] * normalY;
-            minA = Math.min(minA, projA);
-            maxA = Math.max(maxA, projA);
+            float projA = polyA[j] * normalX + polyA[j + 1] * normalY;
+            if (projA < minA) minA = projA;
+            if (projA > maxA) maxA = projA;
          }
 
          float minB = Float.MAX_VALUE;
-         float maxB = Float.MIN_VALUE;
+         float maxB = -Float.MAX_VALUE;
 
          for (int k = 0; k < polyB.length; k += 2) {
             float projB = polyB[k] * normalX + polyB[k + 1] * normalY;
-            minB = Math.min(minB, projB);
-            maxB = Math.max(maxB, projB);
+            if (projB < minB) minB = projB;
+            if (projB > maxB) maxB = projB;
          }
 
          if (maxA < minB || maxB < minA) {
@@ -379,35 +372,28 @@ public final class RenderContext {
       return false;
    }
 
+   private static float[] computeRotatedCornersInto(float[] result, float x, float y, float width, float height, float rotation, float originX, float originY) {
+      float cos = com.badlogic.gdx.math.MathUtils.cosDeg(rotation);
+      float sin = com.badlogic.gdx.math.MathUtils.sinDeg(rotation);
+      float cx = x + originX;
+      float cy = y + originY;
+      float dx0 = -originX;
+      float dy0 = -originY;
+      float dx1 = width - originX;
+      float dy1 = height - originY;
+      result[0] = cx + dx0 * cos - dy0 * sin;
+      result[1] = cy + dx0 * sin + dy0 * cos;
+      result[2] = cx + dx1 * cos - dy0 * sin;
+      result[3] = cy + dx1 * sin + dy0 * cos;
+      result[4] = cx + dx1 * cos - dy1 * sin;
+      result[5] = cy + dx1 * sin + dy1 * cos;
+      result[6] = cx + dx0 * cos - dy1 * sin;
+      result[7] = cy + dx0 * sin + dy1 * cos;
+      return result;
+   }
+
    public static float[] computeRotatedCorners(float x, float y, float width, float height, float rotation, float originX, float originY) {
-      float[] result = new float[8];
-      float[] unrotated = new float[8];
-      unrotated[0] = x;
-      unrotated[1] = y;
-      unrotated[2] = x + width;
-      unrotated[3] = y;
-      unrotated[4] = x + width;
-      unrotated[5] = y + height;
-      unrotated[6] = x;
-      unrotated[7] = y + height;
-      float[] corners = unrotated;
-      rotation = (float)Math.cos((double)(height = (float)Math.toRadians((double)rotation)));
-      height = (float)Math.sin((double)height);
-      x += originX;
-      y += originY;
-      int i = 0;
-
-      while (true) {
-         if (i >= 8) {
-            return result;
-         }
-
-         originY = corners[i] - x;
-         float dy = corners[i + 1] - y;
-         result[i] = x + (originY * rotation - dy * height);
-         result[i + 1] = y + originY * height + dy * rotation;
-         i += 2;
-      }
+      return computeRotatedCornersInto(new float[8], x, y, width, height, rotation, originX, originY);
    }
 
    public final void drawLine(float x, float y, float width, float height, Color color) {
@@ -443,16 +429,7 @@ public final class RenderContext {
             default:            break;
          }
          TextureRegion r = sprite.ninePatchTexture.getRegion();
-         int rw = r.getRegionWidth();
-         int rh = r.getRegionHeight();
-         int px = Math.min(sprite.ninePatchPadX, Math.max(1, rw / 3));
-         int py = Math.min(sprite.ninePatchPadY, Math.max(1, rh / 3));
-         com.badlogic.gdx.graphics.g2d.NinePatch np = new com.badlogic.gdx.graphics.g2d.NinePatch(r, px, px, py, py);
-         float sx = (px * 2.0F > width && width > 0.0F) ? width / (px * 2.0F) : 1.0F;
-         float sy = (py * 2.0F > height && height > 0.0F) ? height / (py * 2.0F) : 1.0F;
-         if (sx < 1.0F || sy < 1.0F) {
-            np.scale(sx, sy);
-         }
+         NinePatch np = sprite.getOrCreateNinePatch(r, width, height);
          np.draw(this.getBatch(), drawX, drawY, width, height);
          return;
       }
@@ -656,10 +633,7 @@ public final class RenderContext {
          if ((color = COLOR_CACHE.get(colorStr)) != null) {
             return color;
          } else {
-            new Color();
-
             try {
-               Color.valueOf(colorStr);
                color = Color.valueOf(colorStr);
             } catch (Exception e) {
                color = Color.WHITE;

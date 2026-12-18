@@ -43,8 +43,12 @@ public final class LglvAssetPaths {
       LEGACY_TO_LGLV.put("icon/741", "portraits/npcs/npc_20");
       LEGACY_TO_LGLV.put("icon/969", "portraits/npcs/npc_21");
 
-      // Animated rarity item slot frames (icon/500..541) -> frames/rarity/frame_<id>
-      for (int id = 500; id <= 541; id++) {
+      // Animated rarity item slot frames (icon/500..515 Nhật ấn, icon/526..541 Nguyệt ấn) -> frames/rarity/frame_<id>
+      // Keep icon/516..525 as Nguyệt ấn star badges (SPECIAL_ICON_FRAMES, 46x26) — do NOT remap them to frames!
+      for (int id = 500; id <= 515; id++) {
+         LEGACY_TO_LGLV.put("icon/" + id, "frames/rarity/frame_" + id);
+      }
+      for (int id = 526; id <= 541; id++) {
          LEGACY_TO_LGLV.put("icon/" + id, "frames/rarity/frame_" + id);
       }
    }
