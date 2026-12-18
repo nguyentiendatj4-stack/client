@@ -36,6 +36,8 @@
     <pattern>box2dLight.**</pattern>
     <pattern>okhttp3.**</pattern>
     <pattern>okio.**</pattern>
+    <pattern>com.github.tommyettinger.**</pattern>
+    <pattern>org.json.simple.**</pattern>
     <pattern>com.badlogic.gdx.scenes.scene2d.ui.*</pattern>
     <pattern>com.badlogic.gdx.graphics.g3d.particles.**</pattern>
     <pattern>com.android.okhttp.HttpHandler</pattern>

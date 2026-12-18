@@ -81,7 +81,13 @@ public final class JsonUiBuilder {
                         this.buildChildren(ctx, (Table)actor, (JSONArray)child.getOrDefault("childrens", new JSONArray()));
                         break;
                      case 1:
-                        actor = new TextraLabel();
+                        JSONObject labelProps = (JSONObject)child.getOrDefault("properties", new JSONObject());
+                        int fIdx = Integer.parseInt(labelProps.getOrDefault("font", Integer.valueOf(1)).toString());
+                        int fSize = Integer.parseInt(labelProps.getOrDefault("fontSize", Integer.valueOf(20)).toString());
+                        float fLh = Float.parseFloat(labelProps.getOrDefault("adjustLineHeight", Integer.valueOf(2)).toString());
+                        BitmapFont baseFont = (fIdx == 2) ? FontManager.DEFAULT_FONT : FontManager.PLAIN_FONT;
+                        com.github.tommyettinger.textra.Font resolvedFont = FontFactory.createTextraFontWithLineHeight(baseFont, fSize, fLh);
+                        actor = new TextraLabel(labelProps.getOrDefault("text", "").toString(), resolvedFont);
                         break;
                      case 2:
                         Table scrollContent;
@@ -190,31 +196,12 @@ public final class JsonUiBuilder {
          }
 
          if (actor instanceof TextraLabel) {
-            TextraLabel label;
-            TextraLabel textLabel = label = (TextraLabel)actor;
-            textLabel.setText(props.getOrDefault("text", "").toString());
+            TextraLabel label = (TextraLabel)actor;
             label.setAlignment(
                Integer.parseInt(props.getOrDefault("align", Integer.valueOf(1)).toString())
             );
             label.setWrap(Boolean.parseBoolean(props.getOrDefault("wrap", Boolean.FALSE).toString()));
-            String key = "font";
-            int fontIndex = Integer.parseInt(props.getOrDefault(key, Integer.valueOf(1)).toString());
-            key = "fontSize";
-            int fontSize = Integer.parseInt(props.getOrDefault(key, Integer.valueOf(20)).toString());
-            key = "adjustLineHeight";
-            float lineHeightAdjust = Float.parseFloat(props.getOrDefault(key, Integer.valueOf(2)).toString());
-            BitmapFont font = null;
-            switch (fontIndex) {
-               case 1:
-                  font = FontManager.PLAIN_FONT;
-                  break;
-               case 2:
-                  font = FontManager.DEFAULT_FONT;
-            }
-
-            if (font != null) {
-               label.setFont(FontFactory.createTextraFontWithLineHeight(font, fontSize, lineHeightAdjust));
-            }
+            label.setText(props.getOrDefault("text", "").toString());
          }
 
          if (actor instanceof ItemSlotButton) {

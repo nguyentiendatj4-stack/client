@@ -74,7 +74,6 @@ public final class GameDataLoader {
 
    public static void loadGameData(byte[] data, boolean persist) {
       CharacterClass.clearAll();
-      CharacterTemplate.clearAll();
       MarketFeeOption.clearAll();
       AnimalType.clearAll();
       PlantTemplate.clearTemplates();
@@ -83,6 +82,7 @@ public final class GameDataLoader {
       TribeSkill.clearAll();
       GuideCategory.clearAll();
 
+      java.util.List<CharacterTemplate> parsedTemplates = new java.util.ArrayList<>();
       try (DataInputStream in = new DataInputStream(new ByteArrayInputStream(data))) {
          gameDataVersion = in.readInt();
          int count = in.readByte();
@@ -108,7 +108,10 @@ public final class GameDataLoader {
             }
 
             boolean selectable = in.readBoolean();
-            CharacterTemplate.register(new CharacterTemplate(templateId, templateName, skeletonPath, avatarIconPath, infoTableJson, statRatings, selectable));
+            parsedTemplates.add(new CharacterTemplate(templateId, templateName, skeletonPath, avatarIconPath, infoTableJson, statRatings, selectable));
+         }
+         if (!parsedTemplates.isEmpty()) {
+            CharacterTemplate.replaceAll(parsedTemplates);
          }
 
          int tmpInt = in.readByte();
@@ -210,6 +213,19 @@ public final class GameDataLoader {
 
          if (persist) {
             FileStorage.writeFile("version/game", data);
+         }
+         if (!parsedTemplates.isEmpty() && Gdx.app != null) {
+            Gdx.app.postRunnable(new Runnable() {
+               @Override
+               public void run() {
+                  if (GameMain.instance != null && GameMain.instance.getGameScreen() != null
+                        && GameMain.instance.getGameScreen().active != null
+                        && GameMain.instance.getGameScreen().active.getActiveWindowType() == WindowType.CREATE_PLAYER_PANEL
+                        && GameMain.instance.getGameScreen().active.characterCreateDialog != null) {
+                     GameMain.instance.getGameScreen().active.characterCreateDialog.onClose2();
+                  }
+               }
+            });
          }
       } catch (Exception e) {
          gameDataVersion = -1;
@@ -746,6 +762,7 @@ public final class GameDataLoader {
          final boolean finalAutoStart = effectiveAutoStart;
          final boolean finalWasInGame = wasInGame;
 
+         final boolean finalManualCheck = manualCheck;
          Gdx.app.postRunnable(new Runnable() {
             @Override
             public void run() {
@@ -753,11 +770,19 @@ public final class GameDataLoader {
                      || GameMain.instance.getGameScreen().active == null) {
                   return;
                }
+               WindowType currentWindow = GameMain.instance.getGameScreen().active.getActiveWindowType();
+               // Never interrupt account registration or character creation with a passive background OTA check!
+               if (!finalManualCheck && (currentWindow == WindowType.CREATE_PLAYER_PANEL || currentWindow == WindowType.REGIS_PANEL)) {
+                  System.out.println("[Updater] Deferring passive resource prompt while user is in " + currentWindow);
+                  return;
+               }
                if (finalWasInGame) {
                   GameMain.instance.showGameScreen();
                }
                com.tlnt.ui.dialog.LoadingDialog dlg = GameMain.instance.getGameScreen().active.POOL2;
                dlg.wasInGameBeforeUpdate = finalWasInGame;
+               dlg.returnWindow = (currentWindow == WindowType.CREATE_PLAYER_PANEL || currentWindow == WindowType.REGIS_PANEL)
+                  ? currentWindow : WindowType.LOGIN_PANEL;
                dlg.startLoading(finalQueue, finalTotalSize, finalVersionInfo);
                GameMain.instance.getGameScreen().active.showDialog(WindowType.DOWNLOAD_RESOURCES_PANEL);
                if (finalAutoStart) {

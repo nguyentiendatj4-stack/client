@@ -20,7 +20,7 @@ public final class FontManager {
       + "OÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢPQRSTUÙÚỦŨỤŨƯỪỨỬỮỰVWXYÝỲỶỸỴZaàá\n"
       + "ảãạăằắẳẵặâầấẩẫậbcdđeèéẻẽẹêềếểễệfghiìíỉĩịjklmnoòó\n"
       + "ỏõọôồốổỗộơờớởỡợpqrstuùúủũụũưừứửữựvwxyýỳỷỹỵz012345\n"
-      + "6789~`!@#$%^&*()_-+=[{]}\\|;:'\",<.>/?";
+      + "6789~`!@#$%^&*()_-+=[{]}\\|;:'\",<.>/?—–…";
 
    static {
       // Generate only 2 distinct 50px FreeType glyph atlases (plain + shadowed) instead of 5 duplicates:

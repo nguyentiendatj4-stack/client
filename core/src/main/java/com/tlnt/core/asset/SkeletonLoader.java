@@ -293,7 +293,7 @@ public final class SkeletonLoader {
          SkeletonBinary binary = new SkeletonBinary(atlas);
          binary.setScale(loaderScale);
          return binary.readSkeletonData(skeletonFile);
-      } catch (Exception e) {
+      } catch (Throwable e) {
          if (Gdx.app != null) {
             Gdx.app.error("SkeletonLoader", "Failed to load skeleton: " + skeletonFile.path(), e);
          }

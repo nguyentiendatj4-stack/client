@@ -19,28 +19,47 @@ public final class CharacterTemplate {
    public Table infoTable;
 
    public static void clearAll() {
-      REGISTRY.clear();
+      synchronized (REGISTRY) {
+         REGISTRY.clear();
+      }
    }
 
    public static void register(CharacterTemplate template) {
-      REGISTRY.put(template.id, template);
+      synchronized (REGISTRY) {
+         REGISTRY.put(template.id, template);
+      }
+   }
+
+   public static void replaceAll(java.util.List<CharacterTemplate> templates) {
+      synchronized (REGISTRY) {
+         REGISTRY.clear();
+         if (templates != null) {
+            for (int i = 0; i < templates.size(); i++) {
+               CharacterTemplate t = templates.get(i);
+               if (t != null) {
+                  REGISTRY.put(t.id, t);
+               }
+            }
+         }
+      }
    }
 
    public static CharacterTemplate getById(int id) {
-      return REGISTRY.get(id);
+      synchronized (REGISTRY) {
+         return REGISTRY.get(id);
+      }
    }
 
    public static Array<CharacterTemplate> getSelectable() {
-      Array result = new Array();
-      Array.ArrayIterator it = REGISTRY.values().toArray().iterator();
-
-      while (it.hasNext()) {
-         CharacterTemplate template;
-         if ((template = (CharacterTemplate)it.next()).selectable) {
-            result.add(template);
+      Array<CharacterTemplate> result = new Array<>();
+      synchronized (REGISTRY) {
+         for (ObjectMap.Entry<Integer, CharacterTemplate> entry : REGISTRY.entries()) {
+            CharacterTemplate template = entry.value;
+            if (template != null && template.selectable) {
+               result.add(template);
+            }
          }
       }
-
       return result;
    }
 

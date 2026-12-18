@@ -120,10 +120,23 @@ public final class CharacterCreateDialog extends SlideInDialog {
    }
 
    public void submitCharacterCreation() {
-      String name;
-      if (!(name = this.nameInput.getText()).trim().isEmpty()) {
-         ServerPacketSender.getInstance().sendEncryptedPacket(name, this.selectedClass.id);
+      String name = this.nameInput.getText() == null ? "" : this.nameInput.getText().trim();
+      if (name.isEmpty()) {
+         com.tlnt.core.GameMain.postFloatingMessage("Vui lòng nhập tên nhân vật (5-16 ký tự)!");
+         return;
       }
+      if (this.selectedClass == null) {
+         Array<CharacterTemplate> selectable = CharacterTemplate.getSelectable();
+         if (selectable.size > 0) {
+            this.selectCharacterClass(selectable.first());
+         }
+      }
+      int classId = this.selectedClass != null ? this.selectedClass.id : 1;
+      if (ServerPacketSender.getInstance().networkClient == null || !ServerPacketSender.getInstance().networkClient.isConnected()) {
+         com.tlnt.core.GameMain.postFloatingMessage("Chưa kết nối máy chủ, vui lòng chờ...");
+         return;
+      }
+      ServerPacketSender.getInstance().sendEncryptedPacket(name, classId);
    }
 
    @Override
@@ -151,15 +164,27 @@ public final class CharacterCreateDialog extends SlideInDialog {
       }
 
       this.classListTable.clear();
-      Array templates = CharacterTemplate.getSelectable();
+      Array<CharacterTemplate> templates = CharacterTemplate.getSelectable();
+      CharacterCreateDialog.ClassSelectButton firstButton = null;
+      CharacterTemplate firstTemplate = null;
 
+      // Always add ALL selectable characters first (An, Mây, Sơn) so an error building the first bio never hides the others.
       for (int i = 0; i < templates.size; i++) {
-         CharacterTemplate template = (CharacterTemplate)templates.get(i);
+         CharacterTemplate template = templates.get(i);
          CharacterCreateDialog.ClassSelectButton classButton = this.classButtonPool.obtain().setCharacterClass(template);
          this.classListTable.add(classButton).size(136.0F, 162.0F).space(46.0F).row();
          if (i == 0) {
-            classButton.setChecked(true);
-            this.selectCharacterClass(template);
+            firstButton = classButton;
+            firstTemplate = template;
+         }
+      }
+
+      if (firstButton != null && firstTemplate != null) {
+         firstButton.setChecked(true);
+         try {
+            this.selectCharacterClass(firstTemplate);
+         } catch (Throwable t) {
+            t.printStackTrace();
          }
       }
    }
@@ -180,11 +205,18 @@ public final class CharacterCreateDialog extends SlideInDialog {
          skinNames[0] = "skin/lv1";
          viewer.loadSkeletonAndPlayIdle(skeletonPath, skinNames);
          if (this.selectedClass.infoTable == null) {
-            this.selectedClass.infoTable = this.selectedClass.uiBuilder.buildLayout(super.renderContext, this.selectedClass.infoTableJson);
+            try {
+               this.selectedClass.infoTable = this.selectedClass.uiBuilder.buildLayout(super.renderContext, this.selectedClass.infoTableJson);
+            } catch (Throwable t) {
+               t.printStackTrace();
+               this.selectedClass.infoTable = new Table();
+            }
          }
 
          this.statsContentTable.clear();
-         this.statsContentTable.add(this.selectedClass.infoTable).grow();
+         if (this.selectedClass.infoTable != null) {
+            this.statsContentTable.add(this.selectedClass.infoTable).grow();
+         }
 
          for (int i = 0; i < selectedClass.statRatings.length; i++) {
             if (i < this.statBars.length) {

@@ -63,7 +63,9 @@ public final class ResourceDownloadTask implements Runnable {
          FileStorage.writeFile("version/resources", dialog.loadingCategory.getBytes());
          GameDataLoader.resourcesVersion = dialog.loadingCategory;
          final boolean wasInGame = dialog.wasInGameBeforeUpdate;
+         final WindowType targetWindow = (dialog.returnWindow != null && !wasInGame) ? dialog.returnWindow : WindowType.LOGIN_PANEL;
          dialog.wasInGameBeforeUpdate = false;
+         dialog.returnWindow = WindowType.LOGIN_PANEL;
          dialog.downloading = false;
          GameDataLoader.clearCachesForHotReload();
          Gdx.app.postRunnable(new Runnable() {
@@ -78,7 +80,7 @@ public final class ResourceDownloadTask implements Runnable {
                if (GameMain.instance != null && GameMain.instance.getGameScreen() != null
                      && GameMain.instance.getGameScreen().active != null) {
                   GameMain.instance.showGameScreen();
-                  GameMain.instance.getGameScreen().active.showDialog(WindowType.LOGIN_PANEL);
+                  GameMain.instance.getGameScreen().active.showDialog(targetWindow);
                }
                GameMain.postFloatingMessage(wasInGame
                   ? "Cập nhật xong! Bấm Đăng nhập để vào bản mới."

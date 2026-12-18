@@ -134,7 +134,13 @@ public final class FontFactory {
    }
 
    public static Font createTextraFontWithLineHeight(BitmapFont bitmapFont, int size, float lineHeight) {
-      scaleFontWithColor(bitmapFont, (float)size, Color.WHITE);
-      return new Font(bitmapFont).adjustLineHeight(lineHeight);
+      String key = bitmapFont.hashCode() + "_" + size + "_lh_" + Math.round(lineHeight * 100.0F);
+      Font cached = fontCache.get(key);
+      if (cached == null) {
+         scaleFontWithColor(bitmapFont, (float)size, Color.WHITE);
+         cached = new Font(bitmapFont).adjustLineHeight(lineHeight);
+         fontCache.put(key, cached);
+      }
+      return cached;
    }
 }

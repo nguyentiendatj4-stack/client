@@ -30,6 +30,7 @@ public final class LoadingDialog extends SlideInDialog {
    public int doneFiles;
    public int fileTotal;
    public volatile boolean wasInGameBeforeUpdate;
+   public volatile WindowType returnWindow = WindowType.LOGIN_PANEL;
 
    public LoadingDialog(RenderContext renderContext) {
       super(renderContext, WindowType.DOWNLOAD_RESOURCES_PANEL);
@@ -63,7 +64,8 @@ public final class LoadingDialog extends SlideInDialog {
                if (LoadingDialog.this.wasInGameBeforeUpdate && GameMain.instance.getLoginScreen() != null) {
                   GameMain.instance.showLoginScreen();
                } else if (GameMain.instance.getGameScreen() != null && GameMain.instance.getGameScreen().active != null) {
-                  GameMain.instance.getGameScreen().active.showDialog(WindowType.LOGIN_PANEL);
+                  WindowType target = LoadingDialog.this.returnWindow != null ? LoadingDialog.this.returnWindow : WindowType.LOGIN_PANEL;
+                  GameMain.instance.getGameScreen().active.showDialog(target);
                }
             }
          }
