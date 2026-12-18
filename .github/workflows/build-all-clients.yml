@@ -3,6 +3,13 @@ name: Build Linh Gioi Lac Viet Clients (iOS IPA + Android APK + PC EXE)
 on:
   workflow_dispatch:
     inputs:
+      target:
+        description: 'Which platform(s) to build'
+        type: choice
+        options:
+          - ios_only
+          - all
+        default: ios_only
       server_host:
         description: 'Game Server Host/IP (leave blank to use client.properties)'
         required: false
@@ -36,6 +43,17 @@ jobs:
         with:
           distribution: temurin
           java-version: '20'
+
+      - name: Cache Gradle & RoboVM LLVM cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.robovm/cache
+          key: ios-robovm-${{ runner.os }}-${{ hashFiles('**/*.gradle', 'gradle.properties') }}
+          restore-keys: |
+            ios-robovm-${{ runner.os }}-
 
       - name: Grant gradlew permission
         run: chmod +x gradlew
@@ -76,16 +94,22 @@ jobs:
           TLNT_DATAGAME_URL: ${{ inputs.datagame_url }}
         run: |
           ./gradlew ios:robovmInstall --no-daemon -Probovm.iosSkipSigning=true
-          APP_DIR=$(find ios/build/robovm -name "*.app" -maxdepth 4 | head -n 1)
-          if [ -z "$APP_DIR" ]; then
-            echo "ERROR: Could not find .app bundle in ios/build/robovm"
-            ls -laR ios/build/robovm || true
-            exit 1
-          fi
-          echo "Packaging unsigned IPA from $APP_DIR ..."
           rm -rf ios/build/ipa-out
           mkdir -p ios/build/ipa-out/Payload
-          cp -R "$APP_DIR" ios/build/ipa-out/Payload/
+          APP_DIR=$(find ios/build/robovm -name "*.app" -maxdepth 4 | head -n 1 || true)
+          if [ -n "$APP_DIR" ]; then
+            echo "Packaging IPA from nested bundle: $APP_DIR"
+            cp -R "$APP_DIR" ios/build/ipa-out/Payload/
+          elif [ -f "ios/build/robovm/Info.plist" ] && [ -f "ios/build/robovm/IOSLauncher" ]; then
+            echo "Packaging IPA directly from ios/build/robovm -> Payload/IOSLauncher.app"
+            mkdir -p ios/build/ipa-out/Payload/IOSLauncher.app
+            cp -R ios/build/robovm/. ios/build/ipa-out/Payload/IOSLauncher.app/
+            chmod +x ios/build/ipa-out/Payload/IOSLauncher.app/IOSLauncher
+          else
+            echo "ERROR: Could not find .app bundle or Info.plist+IOSLauncher in ios/build/robovm"
+            ls -la ios/build/robovm || true
+            exit 1
+          fi
           (cd ios/build/ipa-out && zip -qr ../LinhGioiLacViet-unsigned.ipa Payload)
           ls -lh ios/build/LinhGioiLacViet-unsigned.ipa
 
@@ -100,6 +124,7 @@ jobs:
 
   build-android-apk:
     name: Build Android (.apk)
+    if: ${{ inputs.target == 'all' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -107,13 +132,14 @@ jobs:
         with:
           distribution: temurin
           java-version: '20'
-      - uses: android-actions/setup-android@v3
-      - name: Build Release APK
+      - name: Install Android 35 SDK & Build Release APK
         env:
           TLNT_SERVER_HOST: ${{ inputs.server_host }}
           TLNT_SERVER_PORT: ${{ inputs.server_port }}
           TLNT_DATAGAME_URL: ${{ inputs.datagame_url }}
         run: |
+          yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+          "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
           chmod +x gradlew
           ./gradlew android:assembleRelease --no-daemon
       - uses: actions/upload-artifact@v4
@@ -123,6 +149,7 @@ jobs:
 
   build-pc-windows:
     name: Build PC Windows (.exe)
+    if: ${{ inputs.target == 'all' }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
