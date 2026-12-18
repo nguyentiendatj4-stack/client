@@ -21,9 +21,14 @@ public final class HudSkillButton1 extends ShapeButton {
    public HudSkillButton1(int slotIndex, RenderContext renderContext) {
       super(renderContext);
       this.setSize(96.0F, 96.0F);
-      float posX = (float)(WorldConfig.VIEWPORT_WIDTH - (Gdx.app.getType() != Application.ApplicationType.iOS ? 482 : 592));
-      this.setPosition(posX, 240.0F, 20);
+      this.applyLayout();
       this.addListener(new HudSkillDepositClickListener(this));
+   }
+
+   public final void applyLayout() {
+      boolean isIOS = Gdx.app != null && Gdx.app.getType() == Application.ApplicationType.iOS;
+      float posX = (float)(WorldConfig.VIEWPORT_WIDTH - (isIOS ? 592 : 482)) + com.tlnt.core.HudLayoutConfig.rightOffsetX(isIOS);
+      this.setPosition(posX, 240.0F + com.tlnt.core.HudLayoutConfig.rightOffsetY(isIOS), 20);
    }
 
    public final void setSkill(Item skill) {

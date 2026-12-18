@@ -47,11 +47,7 @@ public final class RechargeWindow extends TabbedWindow {
 
    public RechargeWindow(RenderContext ctx) {
       super(ctx, WindowType.RECHARGE_POPUP);
-      // decompiled C0061: desktop = web recharge tab (C3757), phone = app-store style tab (C3756: image ui/222,
-      // no package name at the top). This build has no in-app purchases -> both send op 72 to get the recharge page link.
-      boolean desktop = com.badlogic.gdx.Gdx.app == null
-         || com.badlogic.gdx.Gdx.app.getType() == com.badlogic.gdx.Application.ApplicationType.Desktop;
-      this.addTab("Nạp tiền", "icon/753", new PackListPanel(super.renderContext, !desktop));
+      this.addTab("Nạp tiền", "icon/753", new PackListPanel(super.renderContext));
       this.addActor(new CurrencyBarPanel(super.renderContext));
    }
 
@@ -60,13 +56,13 @@ public final class RechargeWindow extends TabbedWindow {
       private final Table table = new Table().top().left();
       private final Pool<PackButton> pool;
 
-      PackListPanel(RenderContext ctx, boolean storeStyle) {
+      PackListPanel(RenderContext ctx) {
          super(ctx);
          final RenderContext rc = ctx;
          this.pool = new Pool<PackButton>() {
             @Override
             protected PackButton newObject() {
-               return new PackButton(rc, storeStyle);
+               return new PackButton(rc);
             }
          };
          this.add(ScrollPaneFactory.createScrollPane(this.table)).grow();
@@ -101,12 +97,8 @@ public final class RechargeWindow extends TabbedWindow {
       private final CompositeSprite priceButton = CompositeSprite.obtain("ui/10", "ui/11", "ui/12", false);
       private Pack pack;
 
-      /** C3756 style (phone): image ui/222 instead of the package icon, no package name drawn at the top. */
-      private final boolean storeStyle;
-
-      PackButton(RenderContext ctx, boolean storeStyle) {
+      PackButton(RenderContext ctx) {
          super(ctx);
-         this.storeStyle = storeStyle;
          this.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
@@ -139,13 +131,24 @@ public final class RechargeWindow extends TabbedWindow {
 
          float cx = this.getX() + this.getWidth() / 2.0F;
          super.renderContext.drawTextureSized(this.background, this.getX(), this.getY(), 235.0F, 300.0F, Anchor.BOTTOM_LEFT);
-         super.renderContext.drawTexture(this.header, cx, this.getY() + 261.0F, Anchor.BOTTOM_CENTER);
-         if (!this.storeStyle) {
-            super.renderContext.drawText(FontManager.DEFAULT_FONT, this.pack.name, cx, this.getY() + 288.0F, Anchor.BOTTOM_CENTER, 24.0F, Color.WHITE);
+         super.renderContext.drawTextureSized(this.header, cx, this.getY() + 260.0F, 186.0F, 48.0F, Anchor.BOTTOM_CENTER);
+         if (this.pack.name != null && !this.pack.name.isEmpty()) {
+            super.renderContext.drawTextRgba(FontManager.DEFAULT_FONT, this.pack.name, cx + 1.5F, this.getY() + 283.0F, Anchor.CENTER, 23.0F, 0.25F, 0.12F, 0.03F, 0.85F);
+            super.renderContext.drawText(FontManager.DEFAULT_FONT, this.pack.name, cx, this.getY() + 284.5F, Anchor.CENTER, 23.0F, Color.WHITE);
          }
-         String icon = this.storeStyle ? "ui/222" : this.pack.icon;
-         if (icon != null && !icon.isEmpty()) {
-            super.renderContext.drawTexture(TextureAsset.obtain(icon), cx, this.getY() + 150.0F, Anchor.BOTTOM_CENTER);
+         String iconPath = (this.pack.icon != null && !this.pack.icon.isEmpty()) ? this.pack.icon : "ui/222";
+         TextureAsset iconAsset = TextureAsset.obtain(iconPath);
+         com.badlogic.gdx.graphics.g2d.TextureRegion iconReg = iconAsset != null ? iconAsset.getRegion() : null;
+         if (iconReg == null && !"ui/222".equals(iconPath)) {
+            iconAsset = TextureAsset.obtain("ui/222");
+            iconReg = iconAsset != null ? iconAsset.getRegion() : null;
+         }
+         if (iconReg != null) {
+            float maxSz = com.tlnt.core.HudLayoutConfig.rechargeIconSize;
+            float rw = Math.max(1.0F, (float)iconReg.getRegionWidth());
+            float rh = Math.max(1.0F, (float)iconReg.getRegionHeight());
+            float scale = Math.min(maxSz / rw, maxSz / rh);
+            super.renderContext.drawTextureSized(iconAsset, cx, this.getY() + 202.0F, rw * scale, rh * scale, Anchor.CENTER);
          }
 
          super.renderContext.drawTextColorName(FontManager.PLAIN_FONT, "Nhận ngay", cx, this.getY() + 125.0F, Anchor.BOTTOM_CENTER, 22.0F, "#8B4E23");

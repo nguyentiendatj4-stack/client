@@ -34,6 +34,15 @@ public final class NinePatchAsset {
       this.bottom = bottom;
    }
 
+   /** Drops cached NinePatch instances so freshly downloaded DataGame UI textures take effect on the next frame. */
+   public static void clearCacheForReload() {
+      for (ObjectMap.Entry<String, NinePatchAsset> e : CACHE.entries()) {
+         if (e.value != null) {
+            e.value.ninePatch = null;
+         }
+      }
+   }
+
    public final NinePatch getNinePatch() {
       if (this.ninePatch == null && this.texture != null && this.texture.getRegion() != null) {
          this.ninePatch = new NinePatch(this.texture.getRegion(), this.left, this.right, this.top, this.bottom);

@@ -16,9 +16,14 @@ public final class AutoAttackButton extends ShapeButton {
    public AutoAttackButton(RenderContext renderContext) {
       super(renderContext);
       this.setSize(84.0F, 84.0F);
-      float posX = (float)(WorldConfig.VIEWPORT_WIDTH - (Gdx.app.getType() != Application.ApplicationType.iOS ? 28 : 138));
-      this.setPosition(posX, 116.0F, 20);
+      this.applyLayout();
       this.addListener(new AutoAttackClickListener(this));
+   }
+
+   public final void applyLayout() {
+      boolean isIOS = Gdx.app != null && Gdx.app.getType() == Application.ApplicationType.iOS;
+      float posX = (float)(WorldConfig.VIEWPORT_WIDTH - (isIOS ? 138 : 28)) + com.tlnt.core.HudLayoutConfig.rightOffsetX(isIOS);
+      this.setPosition(posX, 116.0F + com.tlnt.core.HudLayoutConfig.rightOffsetY(isIOS), 20);
    }
 
    public static void toggleAutoAttack() {

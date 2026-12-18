@@ -14,9 +14,14 @@ public final class AvatarButton extends ShapeButton {
    public AvatarButton(RenderContext renderContext) {
       super(renderContext);
       this.setSize(214.0F, 214.0F);
-      float posX = (float)(WorldConfig.VIEWPORT_WIDTH - (Gdx.app.getType() != Application.ApplicationType.iOS ? 82 : 192));
-      this.setPosition(posX, 180.0F, 20);
+      this.applyLayout();
       this.addListener(new AvatarButtonClickListener(this));
+   }
+
+   public final void applyLayout() {
+      boolean isIOS = Gdx.app != null && Gdx.app.getType() == Application.ApplicationType.iOS;
+      float posX = (float)(WorldConfig.VIEWPORT_WIDTH - (isIOS ? 192 : 82)) + com.tlnt.core.HudLayoutConfig.rightOffsetX(isIOS);
+      this.setPosition(posX, 180.0F + com.tlnt.core.HudLayoutConfig.rightOffsetY(isIOS), 20);
    }
 
    @Override

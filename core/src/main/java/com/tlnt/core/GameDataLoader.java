@@ -5,7 +5,10 @@ import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.ObjectSet;
 import com.badlogic.gdx.utils.Queue;
 import com.tlnt.core.asset.SkeletonLoader;
+import com.tlnt.core.audio.AudioManager;
 import com.tlnt.engine.particle.ParticleEffect;
+import com.tlnt.engine.render.CompositeSprite;
+import com.tlnt.engine.render.NinePatchAsset;
 import com.tlnt.engine.render.TextureAsset;
 import com.tlnt.net.task.ServerPacketSender;
 import com.tlnt.model.character.CharacterClass;
@@ -66,6 +69,7 @@ public final class GameDataLoader {
       } catch (Exception e) {
          resourcesVersion = "";
       }
+      HudLayoutConfig.reload();
    }
 
    public static void loadGameData(byte[] data, boolean persist) {
@@ -550,8 +554,9 @@ public final class GameDataLoader {
       FileStorage.writeFile("version/manifest.txt", sb.toString().getBytes());
    }
 
-   /** Clears Spine skeleton and external texture caches on the GL thread so newly extracted assets take effect immediately. */
+   /** Clears Spine skeleton, texture, NinePatch, audio, and HUD layout caches on the GL thread so newly extracted assets take effect immediately. */
    public static void clearCachesForHotReload() {
+      HudLayoutConfig.reload();
       Gdx.app.postRunnable(new Runnable() {
          @Override
          public void run() {
@@ -561,6 +566,22 @@ public final class GameDataLoader {
             }
             try {
                TextureAsset.clearExternalCache();
+            } catch (Throwable ignored) {
+            }
+            try {
+               NinePatchAsset.clearCacheForReload();
+            } catch (Throwable ignored) {
+            }
+            try {
+               CompositeSprite.clearCacheForReload();
+            } catch (Throwable ignored) {
+            }
+            try {
+               AudioManager.reloadExternalOverrides();
+            } catch (Throwable ignored) {
+            }
+            try {
+               HudLayoutConfig.applyToLiveHud();
             } catch (Throwable ignored) {
             }
          }
@@ -709,10 +730,20 @@ public final class GameDataLoader {
       }
 
       if (totalSize != 0) {
+         // Auto-download & apply small incremental OTA patches (<= 25 MB) automatically when base DataGame is already installed!
+         final boolean hasBaseCache = localVersion != null && !localVersion.trim().isEmpty();
+         final boolean effectiveAutoStart = autoStartDownload || (hasBaseCache && totalSize <= 25 * 1024 * 1024);
+         if (effectiveAutoStart && !manualCheck) {
+            // Also refresh static binary metadata packs (game/map/item/skill) alongside the OTA asset patch
+            refreshBinaryPack(joinUrl(baseUrl, "game"), 0);
+            refreshBinaryPack(joinUrl(baseUrl, "map"), 1);
+            refreshBinaryPack(joinUrl(baseUrl, "item"), 2);
+            refreshBinaryPack(joinUrl(baseUrl, "skill"), 3);
+         }
          final Queue<DownloadEntry> finalQueue = downloadQueue;
          final int finalTotalSize = totalSize;
          final String finalVersionInfo = versionInfo;
-         final boolean finalAutoStart = autoStartDownload;
+         final boolean finalAutoStart = effectiveAutoStart;
          final boolean finalWasInGame = wasInGame;
 
          Gdx.app.postRunnable(new Runnable() {

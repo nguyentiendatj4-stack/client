@@ -23,11 +23,16 @@ public final class HudSkillButton3 extends ShapeButton {
    public HudSkillButton3(RenderContext renderContext) {
       super(renderContext);
       this.setSize(86.0F, 86.0F);
-      float posX = (float)(WorldConfig.VIEWPORT_WIDTH - (Gdx.app.getType() != Application.ApplicationType.iOS ? 674 : 784));
-      this.setPosition(posX, 118.0F, 20);
+      this.applyLayout();
       this.addListener(new ConsumableButtonClickListener(this));
       this.cooldownOverlay = new DeformableSprite(TextureAsset.obtain("ui/28").getRegion());
       this.cooldownOverlay.setColor(Color.BLACK);
+   }
+
+   public final void applyLayout() {
+      boolean isIOS = Gdx.app != null && Gdx.app.getType() == Application.ApplicationType.iOS;
+      float posX = (float)(WorldConfig.VIEWPORT_WIDTH - (isIOS ? 784 : 674)) + com.tlnt.core.HudLayoutConfig.rightOffsetX(isIOS);
+      this.setPosition(posX, 118.0F + com.tlnt.core.HudLayoutConfig.rightOffsetY(isIOS), 20);
    }
 
    public final void activateSkill() {

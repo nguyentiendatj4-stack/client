@@ -239,26 +239,32 @@ public final class TextureAsset implements Disposable {
          String noExt = normalized.endsWith(".png") ? normalized.substring(0, normalized.length() - 4) : normalized;
          String fileName;
          String pngName = fileName = LglvAssetPaths.resolvePreferredPng(noExt);
-         if (pngName.contains("/")) {
-            String atlasName = fileName.substring(0, fileName.lastIndexOf("/"));
-            int nameStart = fileName.lastIndexOf("/") + 1;
-            String regionName = fileName.substring(nameStart, fileName.lastIndexOf(".png"));
-            TextureAtlas atlas;
-            if ((atlas = ATLAS_CACHE.get(atlasName)) == null) {
-               FileHandle atlasFile;
-               if ((atlasFile = Gdx.files.internal("images/" + atlasName + ".atlas")).exists()) {
-                  atlas = new TextureAtlas(atlasFile);
-                  ATLAS_CACHE.put(atlasName, atlas);
-               } else if ((atlasFile = FileStorage.getExternalFile(atlasName + ".atlas")).exists()) {
-                  atlas = new TextureAtlas(atlasFile);
-                  ATLAS_CACHE.put(atlasName, atlas);
+         // Check loose external DataGame PNG first so OTA patches can override ANY bundled UI/icon/skin image!
+         FileHandle externalLoose = !this.path.startsWith("http") ? FileStorage.getExternalFile(fileName) : null;
+         if (externalLoose == null || !externalLoose.exists()) {
+            if (pngName.contains("/")) {
+               String atlasName = fileName.substring(0, fileName.lastIndexOf("/"));
+               int nameStart = fileName.lastIndexOf("/") + 1;
+               String regionName = fileName.substring(nameStart, fileName.lastIndexOf(".png"));
+               TextureAtlas atlas;
+               if ((atlas = ATLAS_CACHE.get(atlasName)) == null) {
+                  FileHandle atlasFile;
+                  if ((atlasFile = FileStorage.getExternalFile(atlasName + ".atlas")).exists()) {
+                     atlas = new com.tlnt.core.asset.EncryptedTextureAtlas(atlasFile);
+                     ATLAS_CACHE.put(atlasName, atlas);
+                  } else if ((atlasFile = Gdx.files.internal("images/" + atlasName + ".atlas")).exists()) {
+                     atlas = new TextureAtlas(atlasFile);
+                     ATLAS_CACHE.put(atlasName, atlas);
+                  }
                }
-            }
 
-            if (atlas != null) {
-               this.region = atlas.findRegion(regionName);
-               this.ownsTexture = false;
-               return this.region;
+               if (atlas != null) {
+                  this.region = atlas.findRegion(regionName);
+                  if (this.region != null) {
+                     this.ownsTexture = false;
+                     return this.region;
+                  }
+               }
             }
          }
 

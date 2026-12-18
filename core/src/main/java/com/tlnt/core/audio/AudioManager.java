@@ -19,6 +19,7 @@ public final class AudioManager {
    public static AssetManager assetManager = new AssetManager();
    public static ObjectMap<String, String> audioPaths = new ObjectMap<>();
    public static ObjectMap<String, Music> diskMusicCache = new ObjectMap<>();
+   public static ObjectMap<String, Sound> externalSoundCache = new ObjectMap<>();
    public static ObjectMap<Object, ObjectMap<Sound, Long>> loopedSoundIds = new ObjectMap<>();
    public static ObjectSet<Music> playingMusic = new ObjectSet<>();
    private static volatile Music currentMusic = null;
@@ -65,6 +66,57 @@ public final class AudioManager {
    public static void finishLoading() {
       if (!assetManager.isFinished()) {
          assetManager.finishLoading();
+      }
+   }
+
+   /**
+    * Reloads external DataGame audio overrides ({@code sounds/<name>.ogg|.mp3|.wav}) on the GL thread so
+    * newly downloaded audio patches take effect without rebuilding the client.
+    */
+   public static void reloadExternalOverrides() {
+      try {
+         FileHandle extDir = com.tlnt.util.FileStorage.getExternalFile("sounds");
+         if (extDir == null || !extDir.exists() || !extDir.isDirectory()) {
+            return;
+         }
+         FileHandle[] files = extDir.list();
+         if (files == null) {
+            return;
+         }
+         for (FileHandle f : files) {
+            if (f == null || f.isDirectory()) {
+               continue;
+            }
+            String ext = f.extension().toLowerCase();
+            if (!ext.equals("ogg") && !ext.equals("mp3") && !ext.equals("wav")) {
+               continue;
+            }
+            String stem = f.nameWithoutExtension();
+            // BGM files follow sound_<n> naming or musics list; everything else is SFX.
+            boolean isBgm = stem.startsWith("sound_") || diskMusicCache.containsKey(stem);
+            if (isBgm) {
+               try {
+                  Music old = diskMusicCache.remove(stem);
+                  if (old != null && !old.equals(currentMusic)) {
+                     old.dispose();
+                  }
+                  diskMusicCache.put(stem, Gdx.audio.newMusic(f));
+                  audioPaths.put(stem, f.path());
+               } catch (Throwable ignored) {
+               }
+            } else {
+               try {
+                  Sound oldSfx = externalSoundCache.remove(stem);
+                  if (oldSfx != null) {
+                     oldSfx.dispose();
+                  }
+                  externalSoundCache.put(stem, Gdx.audio.newSound(f));
+                  audioPaths.put(stem, f.path());
+               } catch (Throwable ignored) {
+               }
+            }
+         }
+      } catch (Throwable ignored) {
       }
    }
 
@@ -199,19 +251,22 @@ public final class AudioManager {
          pan = Math.max(-0.65F, Math.min(0.65F, dx / 7.5F));
       }
       try {
-         String path = audioPaths.get(soundName);
-         if (path == null) {
-            return -1L;
-         }
-         if (!assetManager.isLoaded(path)) {
-            assetManager.load(path, Sound.class);
-            assetManager.finishLoadingAsset(path);
+         Sound sfx = externalSoundCache.get(soundName);
+         if (sfx == null) {
+            String path = audioPaths.get(soundName);
+            if (path == null) {
+               return -1L;
+            }
+            if (!assetManager.isLoaded(path)) {
+               assetManager.load(path, Sound.class);
+               assetManager.finishLoadingAsset(path);
+            }
+            sfx = assetManager.get(path);
          }
          float vol = soundVolume * distanceScale;
-         if (vol <= 0.001F) {
+         if (vol <= 0.001F || sfx == null) {
             return -1L;
          }
-         Sound sfx = assetManager.get(path);
          // Organic subtle pitch variation across combat, movement, and UI clicks to prevent repetition fatigue
          float pitch = 1.0F;
          if (soundName != null) {
@@ -228,6 +283,22 @@ public final class AudioManager {
       }
    }
 
+   private static Sound resolveSound(String soundName) {
+      Sound sfx = externalSoundCache.get(soundName);
+      if (sfx != null) {
+         return sfx;
+      }
+      String path = audioPaths.get(soundName);
+      if (path == null) {
+         return null;
+      }
+      if (!assetManager.isLoaded(path)) {
+         assetManager.load(path, Sound.class);
+         assetManager.finishLoadingAsset(path);
+      }
+      return assetManager.get(path);
+   }
+
    public static void loopSound(Object owner, String soundName, Vector2 position) {
       if (position == null || PlayerEntity.getInstance() == null || !(position.dst(PlayerEntity.getInstance().getCenterPosition()) > 10.0F)) {
          try {
@@ -237,7 +308,10 @@ public final class AudioManager {
                loopedSoundIds.put(owner, sounds);
             }
 
-            Sound sound = assetManager.get(audioPaths.get(soundName));
+            Sound sound = resolveSound(soundName);
+            if (sound == null) {
+               return;
+            }
             if (sounds.get(sound, -1L) != -1L) {
                stopLoopedSound(owner, soundName);
             }
@@ -254,7 +328,10 @@ public final class AudioManager {
       try {
          ObjectMap<Sound, Long> sounds;
          if ((sounds = loopedSoundIds.get(owner)) != null) {
-            Sound sound = assetManager.get(audioPaths.get(soundName));
+            Sound sound = resolveSound(soundName);
+            if (sound == null) {
+               return;
+            }
             long loopId;
             if ((loopId = sounds.get(sound, -1L)) != -1L) {
                sound.stop(loopId);
@@ -272,8 +349,8 @@ public final class AudioManager {
          if ((sounds = loopedSoundIds.get(player)) == null) {
             return -1L;
          } else {
-            Sound sound = assetManager.get(audioPaths.get(soundName));
-            return sounds.get(sound, -1L);
+            Sound sound = resolveSound(soundName);
+            return sound != null ? sounds.get(sound, -1L) : -1L;
          }
       } catch (Exception e) {
          return -1L;
@@ -347,6 +424,7 @@ public final class AudioManager {
             }
          }
       }
+      reloadExternalOverrides();
    }
 
 }

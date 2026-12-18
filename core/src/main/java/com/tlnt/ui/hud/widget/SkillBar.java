@@ -14,8 +14,7 @@ public final class SkillBar extends GamePanel {
    public SkillBar(RenderContext renderContext) {
       super(renderContext);
       this.setSize(528.0F, 434.0F);
-      float posX = (float)(WorldConfig.VIEWPORT_WIDTH - (Gdx.app.getType() != Application.ApplicationType.iOS ? 22 : 132));
-      this.setPosition(posX, 112.0F, 20);
+      this.applyLayout();
       SkillBar bar = this;
       this.skillButtons = new SkillButton[6];
       this.skillButtons[0] = new SkillButton(super.renderContext);
@@ -43,6 +42,12 @@ public final class SkillBar extends GamePanel {
          SkillButton button = buttons[i];
          bar.addActor(button);
       }
+   }
+
+   public final void applyLayout() {
+      boolean isIOS = Gdx.app != null && Gdx.app.getType() == Application.ApplicationType.iOS;
+      float posX = (float)(WorldConfig.VIEWPORT_WIDTH - (isIOS ? 132 : 22)) + com.tlnt.core.HudLayoutConfig.rightOffsetX(isIOS);
+      this.setPosition(posX, 112.0F + com.tlnt.core.HudLayoutConfig.rightOffsetY(isIOS), 20);
    }
 
    @Override

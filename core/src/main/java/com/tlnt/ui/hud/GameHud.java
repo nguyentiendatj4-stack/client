@@ -144,6 +144,21 @@ public final class GameHud extends GamePanel {
       this.initOffscreenTeammates();
    }
 
+   /** Re-applies OTA HUD layout offsets from {@code config/hud_layout.json} live without restarting the client. */
+   public final void applyLayout() {
+      if (this.skillBar != null) this.skillBar.applyLayout();
+      if (this.pickupButton != null) this.pickupButton.applyLayout();
+      if (this.avatarButton != null) this.avatarButton.applyLayout();
+      if (this.autoAttackButton != null) this.autoAttackButton.applyLayout();
+      if (this.hudSkillButton3 != null) this.hudSkillButton3.applyLayout();
+      if (this.mpPotionSlotButton != null) this.mpPotionSlotButton.applyLayout();
+      if (this.hudSkillButton1 != null) this.hudSkillButton1.applyLayout();
+      if (this.nearbyInteractButton != null) this.nearbyInteractButton.applyLayout();
+      if (this.chatButton != null) this.chatButton.applyLayout();
+      if (this.joystickPanel != null) this.joystickPanel.applyLayout();
+      if (this.messageNotificationButton != null) this.messageNotificationButton.applyLayout();
+   }
+
    @Override
    public final void onUpdate(float delta) {
       this.chatButton.setVisible(GameState.appleEventState.active);

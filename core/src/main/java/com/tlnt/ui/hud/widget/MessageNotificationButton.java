@@ -14,11 +14,18 @@ public final class MessageNotificationButton extends ShapeButton {
    public MessageNotificationButton(RenderContext renderContext) {
       super(renderContext);
       this.setSize(68.0F, 68.0F);
-      boolean isIOS = Gdx.app != null && Gdx.app.getType() == Application.ApplicationType.iOS;
-      this.setPosition(isIOS ? 356.0F : 322.0F, 98.0F);
+      this.applyLayout();
       TargetMarker marker = new TargetMarker(super.renderContext, new ChatActiveChecker(this));
       this.add(marker).size(15.0F).expand().top().right();
       this.addListener(new ChatPopupClickListener(this));
+   }
+
+   public final void applyLayout() {
+      boolean isIOS = Gdx.app != null && Gdx.app.getType() == Application.ApplicationType.iOS;
+      this.setPosition(
+         (isIOS ? 356.0F : 322.0F) + com.tlnt.core.HudLayoutConfig.chatOffsetX(isIOS),
+         98.0F + com.tlnt.core.HudLayoutConfig.chatOffsetY(isIOS)
+      );
    }
 
    @Override

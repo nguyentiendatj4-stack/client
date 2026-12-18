@@ -22,6 +22,16 @@ public final class CompositeSprite {
    private float cachedScaleX = 1.0F;
    private float cachedScaleY = 1.0F;
 
+   /** Drops cached NinePatch wrappers so freshly patched DataGame UI sprites rebuild cleanly on next draw. */
+   public static void clearCacheForReload() {
+      for (ObjectMap.Entry<Integer, CompositeSprite> e : CACHE.entries()) {
+         if (e.value != null) {
+            e.value.cachedNinePatch = null;
+            e.value.cachedNinePatchRegion = null;
+         }
+      }
+   }
+
    /** Returns a cached NinePatch matching current target size (zero per-frame allocation). */
    public NinePatch getOrCreateNinePatch(TextureRegion r, float width, float height) {
       int rw = r.getRegionWidth();

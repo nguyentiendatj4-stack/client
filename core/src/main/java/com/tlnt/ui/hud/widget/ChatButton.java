@@ -15,12 +15,14 @@ public final class ChatButton extends ShapeButton {
    public ChatButton(RenderContext renderContext) {
       super(renderContext);
       this.setSize(80.0F, 80.0F);
-      if (Gdx.app.getType() != Application.ApplicationType.iOS) {
-         this.setPosition((float)(WorldConfig.VIEWPORT_WIDTH - 70), 560.0F, 20);
-      } else {
-         this.setPosition((float)(WorldConfig.VIEWPORT_WIDTH - 180), 560.0F, 20);
-      }
+      this.applyLayout();
       this.addListener(new DuelRequestClickListener(this));
+   }
+
+   public final void applyLayout() {
+      boolean isIOS = Gdx.app != null && Gdx.app.getType() == Application.ApplicationType.iOS;
+      float posX = (float)(WorldConfig.VIEWPORT_WIDTH - (isIOS ? 180 : 70)) + com.tlnt.core.HudLayoutConfig.rightOffsetX(isIOS);
+      this.setPosition(posX, 560.0F + com.tlnt.core.HudLayoutConfig.rightOffsetY(isIOS), 20);
    }
 
    @Override

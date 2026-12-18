@@ -15,12 +15,14 @@ public final class NearbyInteractButton extends ShapeButton {
    public NearbyInteractButton(RenderContext renderContext) {
       super(renderContext);
       this.setSize(74.0F, 74.0F);
-      if (Gdx.app.getType() != Application.ApplicationType.iOS) {
-         this.setPosition((float)(WorldConfig.VIEWPORT_WIDTH - 438), 378.0F, 20);
-      } else {
-         this.setPosition((float)(WorldConfig.VIEWPORT_WIDTH - 548), 378.0F, 20);
-      }
+      this.applyLayout();
       this.addListener(new LogoutClickListener(this));
+   }
+
+   public final void applyLayout() {
+      boolean isIOS = Gdx.app != null && Gdx.app.getType() == Application.ApplicationType.iOS;
+      float posX = (float)(WorldConfig.VIEWPORT_WIDTH - (isIOS ? 548 : 438)) + com.tlnt.core.HudLayoutConfig.rightOffsetX(isIOS);
+      this.setPosition(posX, 378.0F + com.tlnt.core.HudLayoutConfig.rightOffsetY(isIOS), 20);
    }
 
    @Override

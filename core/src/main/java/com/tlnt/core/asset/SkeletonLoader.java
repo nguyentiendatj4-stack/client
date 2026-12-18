@@ -89,9 +89,50 @@ public final class SkeletonLoader {
       String cacheKey = name + scale;
       if (!skeletonCache.containsKey(cacheKey) && !loadingKeys.contains(cacheKey)) {
          loadingKeys.add(cacheKey);
-         FileHandle atlasFile;
-         if ((atlasFile = findInternalAtlas(name)) != null) {
-            TextureAtlas atlas = new TextureAtlas(atlasFile);
+         FileHandle extAtlas = findExternalAtlas(name);
+         FileHandle intAtlas = findInternalAtlas(name);
+         if (extAtlas != null) {
+            FileHandle skeletonFile = findExternalSkeletonFile(name);
+            if (skeletonFile != null) {
+               if (intAtlas != null) {
+                  // External OTA patch overriding a built-in UI skeleton (e.g. ui/logo): load synchronously so UI constructors never get null.
+                  TextureAtlas atlas = null;
+                  try {
+                     atlas = new EncryptedTextureAtlas(extAtlas);
+                     SkeletonData skeletonData = readSkeletonFile(skeletonFile, atlas, scale / 100.0F);
+                     if (skeletonData != null) {
+                        skeletonCache.put(cacheKey, new SkeletonCacheEntry(skeletonData, mixConfig, atlas));
+                        atlas = null;
+                     }
+                  } catch (Throwable ignored) {
+                  } finally {
+                     if (atlas != null) {
+                        atlas.dispose();
+                     }
+                  }
+                  if (!skeletonCache.containsKey(cacheKey)) {
+                     // Fallback to internal if external override was malformed
+                     TextureAtlas fallbackAtlas = new TextureAtlas(intAtlas);
+                     SkeletonData fallbackData = readSkeletonFile(findInternalSkeletonFile(name), fallbackAtlas, scale / 100.0F);
+                     if (fallbackData != null) {
+                        skeletonCache.put(cacheKey, new SkeletonCacheEntry(fallbackData, mixConfig, fallbackAtlas));
+                     } else {
+                        fallbackAtlas.dispose();
+                     }
+                  }
+                  loadingKeys.remove(cacheKey);
+               } else {
+                  // Offload disk I/O + AES decryption + CPU PNG decoding completely off the GL render thread!
+                  TaskScheduler.schedule(
+                        new SkeletonLoadTask(extAtlas, skeletonFile, scale / 100.0F, name, cacheKey, mixConfig, GameState.atlasDecryptKey),
+                        0L,
+                        TimeUnit.MILLISECONDS);
+               }
+            } else {
+               loadingKeys.remove(cacheKey);
+            }
+         } else if (intAtlas != null) {
+            TextureAtlas atlas = new TextureAtlas(intAtlas);
             SkeletonData skeletonData = readSkeletonFile(findInternalSkeletonFile(name), atlas, scale / 100.0F);
             if (skeletonData != null) {
                skeletonCache.put(cacheKey, new SkeletonCacheEntry(skeletonData, mixConfig, atlas));
@@ -100,17 +141,6 @@ public final class SkeletonLoader {
             }
 
             loadingKeys.remove(cacheKey);
-         } else if ((atlasFile = findExternalAtlas(name)) != null) {
-            FileHandle skeletonFile = findExternalSkeletonFile(name);
-            if (skeletonFile != null) {
-               // Offload disk I/O + AES decryption + CPU PNG decoding completely off the GL render thread!
-               TaskScheduler.schedule(
-                     new SkeletonLoadTask(atlasFile, skeletonFile, scale / 100.0F, name, cacheKey, mixConfig, GameState.atlasDecryptKey),
-                     0L,
-                     TimeUnit.MILLISECONDS);
-            } else {
-               loadingKeys.remove(cacheKey);
-            }
          } else {
             loadingKeys.remove(cacheKey);
          }

@@ -23,11 +23,16 @@ public final class MpPotionSlotButton extends ShapeButton {
    public MpPotionSlotButton(RenderContext renderContext) {
       super(renderContext);
       this.setSize(86.0F, 86.0F);
-      float posX = (float)(WorldConfig.VIEWPORT_WIDTH - (Gdx.app.getType() != Application.ApplicationType.iOS ? 574 : 684));
-      this.setPosition(posX, 118.0F, 20);
+      this.applyLayout();
       this.addListener(new MpPotionSlotButtonClickListener(this));
       this.cooldownSprite = new DeformableSprite(TextureAsset.obtain("ui/27").getRegion());
       this.cooldownSprite.setColor(Color.BLACK);
+   }
+
+   public final void applyLayout() {
+      boolean isIOS = Gdx.app != null && Gdx.app.getType() == Application.ApplicationType.iOS;
+      float posX = (float)(WorldConfig.VIEWPORT_WIDTH - (isIOS ? 684 : 574)) + com.tlnt.core.HudLayoutConfig.rightOffsetX(isIOS);
+      this.setPosition(posX, 118.0F + com.tlnt.core.HudLayoutConfig.rightOffsetY(isIOS), 20);
    }
 
    public final void usePotion() {
