@@ -1,0 +1,14 @@
+# ==============================================================================
+# Linh Gioi Lac Viet — PRODUCTION Client Configuration Template (UTF-8)
+# Copy to client.properties before building Production PC (.jar/.exe) or Android (.apk/.aab)
+# ==============================================================================
+sdk.dir=C:/Android/Sdk
+game.name=Linh Giới Lạc Việt
+storage.folder=Linh Gioi Lac Viet
+prefs.folder=lglv
+prefs.prefix=lglv_
+server.name=Lạc Việt 1
+server.host=game.linhgioilacviet.vn
+server.port=7502
+server.ws.url=wss://game.linhgioilacviet.vn/ws
+datagame.url=https://cdn.linhgioilacviet.vn/DataGame

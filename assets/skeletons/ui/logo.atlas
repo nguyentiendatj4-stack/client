@@ -1,0 +1,27 @@
+
+logo.png
+size: 1024,512
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+emblem
+  rotate: false
+  xy: 16, 16
+  size: 426, 225
+  orig: 426, 225
+  offset: 0, 0
+  index: -1
+glow
+  rotate: false
+  xy: 600, 16
+  size: 256, 256
+  orig: 256, 256
+  offset: 0, 0
+  index: -1
+star
+  rotate: false
+  xy: 880, 16
+  size: 96, 96
+  orig: 96, 96
+  offset: 0, 0
+  index: -1

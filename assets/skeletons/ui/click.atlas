@@ -1,0 +1,20 @@
+
+click.png
+size: 256,256
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+ring
+  rotate: false
+  xy: 4, 4
+  size: 160, 160
+  orig: 160, 160
+  offset: 0, 0
+  index: -1
+spark
+  rotate: false
+  xy: 168, 4
+  size: 84, 84
+  orig: 84, 84
+  offset: 0, 0
+  index: -1

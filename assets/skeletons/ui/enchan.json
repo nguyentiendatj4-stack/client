@@ -1,0 +1,535 @@
+{
+  "skeleton": {
+    "hash": "lglv_ui_enchan_v1",
+    "spine": "3.8.99",
+    "x": -128,
+    "y": -128,
+    "width": 256,
+    "height": 256,
+    "fps": 30
+  },
+  "bones": [
+    {
+      "name": "root"
+    },
+    {
+      "name": "ring",
+      "parent": "root"
+    },
+    {
+      "name": "burst",
+      "parent": "root"
+    },
+    {
+      "name": "star",
+      "parent": "root"
+    }
+  ],
+  "slots": [
+    {
+      "name": "ring",
+      "bone": "ring",
+      "attachment": "ring",
+      "blend": "additive",
+      "color": "ffffff00"
+    },
+    {
+      "name": "burst",
+      "bone": "burst",
+      "attachment": "burst",
+      "blend": "additive",
+      "color": "ffffff00"
+    },
+    {
+      "name": "star",
+      "bone": "star",
+      "attachment": "star",
+      "blend": "additive",
+      "color": "ffffff00"
+    }
+  ],
+  "skins": [
+    {
+      "name": "default",
+      "attachments": {
+        "ring": {
+          "ring": {
+            "width": 200,
+            "height": 200
+          }
+        },
+        "burst": {
+          "burst": {
+            "width": 220,
+            "height": 220
+          }
+        },
+        "star": {
+          "star": {
+            "width": 120,
+            "height": 120
+          }
+        }
+      }
+    }
+  ],
+  "animations": {
+    "success": {
+      "bones": {
+        "ring": {
+          "scale": [
+            {
+              "time": 0,
+              "x": 0.2,
+              "y": 0.2,
+              "curve": 0.25,
+              "c2": 0.0,
+              "c3": 0.75,
+              "c4": 1.0
+            },
+            {
+              "time": 0.45,
+              "x": 1.35,
+              "y": 1.35,
+              "curve": 0.12,
+              "c2": 0.9,
+              "c3": 0.25,
+              "c4": 1.0
+            },
+            {
+              "time": 0.9,
+              "x": 1.6,
+              "y": 1.6
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "angle": 0,
+              "curve": 0.25,
+              "c2": 0.0,
+              "c3": 0.75,
+              "c4": 1.0
+            },
+            {
+              "time": 0.9,
+              "angle": 220
+            }
+          ]
+        },
+        "burst": {
+          "scale": [
+            {
+              "time": 0,
+              "x": 0.3,
+              "y": 0.3,
+              "curve": 0.25,
+              "c2": 0.0,
+              "c3": 0.75,
+              "c4": 1.0
+            },
+            {
+              "time": 0.35,
+              "x": 1.25,
+              "y": 1.25,
+              "curve": 0.12,
+              "c2": 0.9,
+              "c3": 0.25,
+              "c4": 1.0
+            },
+            {
+              "time": 0.9,
+              "x": 1.4,
+              "y": 1.4
+            }
+          ]
+        },
+        "star": {
+          "scale": [
+            {
+              "time": 0,
+              "x": 0.1,
+              "y": 0.1,
+              "curve": 0.25,
+              "c2": 0.0,
+              "c3": 0.75,
+              "c4": 1.0
+            },
+            {
+              "time": 0.28,
+              "x": 1.5,
+              "y": 1.5,
+              "curve": 0.12,
+              "c2": 0.9,
+              "c3": 0.25,
+              "c4": 1.0
+            },
+            {
+              "time": 0.9,
+              "x": 0.2,
+              "y": 0.2
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "angle": 0,
+              "curve": 0.25,
+              "c2": 0.0,
+              "c3": 0.75,
+              "c4": 1.0
+            },
+            {
+              "time": 0.9,
+              "angle": 180
+            }
+          ]
+        }
+      },
+      "slots": {
+        "ring": {
+          "color": [
+            {
+              "time": 0,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.6,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.9,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "burst": {
+          "color": [
+            {
+              "time": 0,
+              "color": "ffffff00"
+            },
+            {
+              "time": 0.2,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.65,
+              "color": "ffffffdd"
+            },
+            {
+              "time": 0.9,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "star": {
+          "color": [
+            {
+              "time": 0,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.45,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.9,
+              "color": "ffffff00"
+            }
+          ]
+        }
+      }
+    },
+    "fail": {
+      "bones": {
+        "ring": {
+          "scale": [
+            {
+              "time": 0,
+              "x": 0.8,
+              "y": 0.8,
+              "curve": 0.25,
+              "c2": 0.0,
+              "c3": 0.75,
+              "c4": 1.0
+            },
+            {
+              "time": 0.3,
+              "x": 1.05,
+              "y": 1.05,
+              "curve": 0.25,
+              "c2": 0.0,
+              "c3": 0.75,
+              "c4": 1.0
+            },
+            {
+              "time": 0.75,
+              "x": 0.4,
+              "y": 0.4
+            }
+          ]
+        },
+        "burst": {
+          "scale": [
+            {
+              "time": 0,
+              "x": 0.1,
+              "y": 0.1,
+              "curve": 0.25,
+              "c2": 0.0,
+              "c3": 0.75,
+              "c4": 1.0
+            },
+            {
+              "time": 0.75,
+              "x": 0.1,
+              "y": 0.1
+            }
+          ]
+        },
+        "star": {
+          "scale": [
+            {
+              "time": 0,
+              "x": 0.9,
+              "y": 0.9,
+              "curve": 0.25,
+              "c2": 0.0,
+              "c3": 0.75,
+              "c4": 1.0
+            },
+            {
+              "time": 0.75,
+              "x": 0.1,
+              "y": 0.1
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "angle": 0,
+              "curve": 0.25,
+              "c2": 0.0,
+              "c3": 0.75,
+              "c4": 1.0
+            },
+            {
+              "time": 0.75,
+              "angle": -90
+            }
+          ]
+        }
+      },
+      "slots": {
+        "ring": {
+          "color": [
+            {
+              "time": 0,
+              "color": "ff5e74ff"
+            },
+            {
+              "time": 0.45,
+              "color": "ff5e74aa"
+            },
+            {
+              "time": 0.75,
+              "color": "ff5e7400"
+            }
+          ]
+        },
+        "burst": {
+          "color": [
+            {
+              "time": 0,
+              "color": "ff5e7400"
+            },
+            {
+              "time": 0.75,
+              "color": "ff5e7400"
+            }
+          ]
+        },
+        "star": {
+          "color": [
+            {
+              "time": 0,
+              "color": "ff5e74cc"
+            },
+            {
+              "time": 0.75,
+              "color": "ff5e7400"
+            }
+          ]
+        }
+      }
+    },
+    "animation": {
+      "bones": {
+        "ring": {
+          "scale": [
+            {
+              "time": 0,
+              "x": 0.2,
+              "y": 0.2,
+              "curve": 0.25,
+              "c2": 0.0,
+              "c3": 0.75,
+              "c4": 1.0
+            },
+            {
+              "time": 0.45,
+              "x": 1.35,
+              "y": 1.35,
+              "curve": 0.12,
+              "c2": 0.9,
+              "c3": 0.25,
+              "c4": 1.0
+            },
+            {
+              "time": 0.9,
+              "x": 1.6,
+              "y": 1.6
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "angle": 0,
+              "curve": 0.25,
+              "c2": 0.0,
+              "c3": 0.75,
+              "c4": 1.0
+            },
+            {
+              "time": 0.9,
+              "angle": 220
+            }
+          ]
+        },
+        "burst": {
+          "scale": [
+            {
+              "time": 0,
+              "x": 0.3,
+              "y": 0.3,
+              "curve": 0.25,
+              "c2": 0.0,
+              "c3": 0.75,
+              "c4": 1.0
+            },
+            {
+              "time": 0.35,
+              "x": 1.25,
+              "y": 1.25,
+              "curve": 0.12,
+              "c2": 0.9,
+              "c3": 0.25,
+              "c4": 1.0
+            },
+            {
+              "time": 0.9,
+              "x": 1.4,
+              "y": 1.4
+            }
+          ]
+        },
+        "star": {
+          "scale": [
+            {
+              "time": 0,
+              "x": 0.1,
+              "y": 0.1,
+              "curve": 0.25,
+              "c2": 0.0,
+              "c3": 0.75,
+              "c4": 1.0
+            },
+            {
+              "time": 0.28,
+              "x": 1.5,
+              "y": 1.5,
+              "curve": 0.12,
+              "c2": 0.9,
+              "c3": 0.25,
+              "c4": 1.0
+            },
+            {
+              "time": 0.9,
+              "x": 0.2,
+              "y": 0.2
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "angle": 0,
+              "curve": 0.25,
+              "c2": 0.0,
+              "c3": 0.75,
+              "c4": 1.0
+            },
+            {
+              "time": 0.9,
+              "angle": 180
+            }
+          ]
+        }
+      },
+      "slots": {
+        "ring": {
+          "color": [
+            {
+              "time": 0,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.6,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.9,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "burst": {
+          "color": [
+            {
+              "time": 0,
+              "color": "ffffff00"
+            },
+            {
+              "time": 0.2,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.65,
+              "color": "ffffffdd"
+            },
+            {
+              "time": 0.9,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "star": {
+          "color": [
+            {
+              "time": 0,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.45,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.9,
+              "color": "ffffff00"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

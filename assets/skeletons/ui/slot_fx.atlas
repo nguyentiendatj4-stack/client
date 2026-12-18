@@ -1,0 +1,20 @@
+
+slot_fx.png
+size: 256,256
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+sweep
+  rotate: false
+  xy: 4, 4
+  size: 40, 140
+  orig: 40, 140
+  offset: 0, 0
+  index: -1
+frame
+  rotate: false
+  xy: 48, 4
+  size: 128, 128
+  orig: 128, 128
+  offset: 0, 0
+  index: -1

@@ -1,0 +1,12 @@
+# Linh Gioi Lac Viet — Default Client Configuration (UTF-8)
+# Copy to client.properties for machine-specific overrides (e.g. sdk.dir=C:/Android/Sdk on Windows).
+
+game.name=Linh Giới Lạc Việt
+storage.folder=Linh Gioi Lac Viet
+prefs.folder=lglv
+prefs.prefix=lglv_
+server.name=Lạc Việt 1
+server.host=127.0.0.1
+server.port=7502
+server.ws.url=ws://127.0.0.1:7503/ws
+datagame.url=http://127.0.0.1:8080/DataGame

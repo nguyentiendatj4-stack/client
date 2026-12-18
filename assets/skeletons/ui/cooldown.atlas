@@ -1,0 +1,20 @@
+
+cooldown.png
+size: 256,512
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+ring
+  rotate: false
+  xy: 4, 4
+  size: 192, 192
+  orig: 192, 192
+  offset: 0, 0
+  index: -1
+glow
+  rotate: false
+  xy: 4, 200
+  size: 160, 160
+  orig: 160, 160
+  offset: 0, 0
+  index: -1

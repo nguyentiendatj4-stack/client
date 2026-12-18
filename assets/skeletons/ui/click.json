@@ -1,0 +1,332 @@
+{
+  "skeleton": {
+    "hash": "lglv_ui_click_v1",
+    "spine": "3.8.99",
+    "x": -128,
+    "y": -128,
+    "width": 256,
+    "height": 256,
+    "fps": 30
+  },
+  "bones": [
+    {
+      "name": "root"
+    },
+    {
+      "name": "ring1",
+      "parent": "root"
+    },
+    {
+      "name": "ring2",
+      "parent": "root"
+    },
+    {
+      "name": "spark",
+      "parent": "root"
+    }
+  ],
+  "slots": [
+    {
+      "name": "ring1",
+      "bone": "ring1",
+      "attachment": "ring",
+      "blend": "additive",
+      "color": "ffffff00"
+    },
+    {
+      "name": "ring2",
+      "bone": "ring2",
+      "attachment": "ring",
+      "blend": "additive",
+      "color": "ffffff00"
+    },
+    {
+      "name": "spark",
+      "bone": "spark",
+      "attachment": "spark",
+      "blend": "additive",
+      "color": "ffffff00"
+    }
+  ],
+  "skins": [
+    {
+      "name": "default",
+      "attachments": {
+        "ring1": {
+          "ring": {
+            "width": 160,
+            "height": 160
+          }
+        },
+        "ring2": {
+          "ring": {
+            "width": 140,
+            "height": 140
+          }
+        },
+        "spark": {
+          "spark": {
+            "width": 72,
+            "height": 72
+          }
+        }
+      }
+    }
+  ],
+  "animations": {
+    "click": {
+      "bones": {
+        "ring1": {
+          "scale": [
+            {
+              "time": 0,
+              "x": 0.2,
+              "y": 0.12,
+              "curve": 0.25,
+              "c2": 0.0,
+              "c3": 0.75,
+              "c4": 1.0
+            },
+            {
+              "time": 0.38,
+              "x": 1.25,
+              "y": 0.52
+            }
+          ]
+        },
+        "ring2": {
+          "scale": [
+            {
+              "time": 0,
+              "x": 0.1,
+              "y": 0.06,
+              "curve": 0.25,
+              "c2": 0.0,
+              "c3": 0.75,
+              "c4": 1.0
+            },
+            {
+              "time": 0.12,
+              "x": 0.15,
+              "y": 0.08,
+              "curve": 0.25,
+              "c2": 0.0,
+              "c3": 0.75,
+              "c4": 1.0
+            },
+            {
+              "time": 0.45,
+              "x": 1.0,
+              "y": 0.42
+            }
+          ]
+        },
+        "spark": {
+          "scale": [
+            {
+              "time": 0,
+              "x": 1.0,
+              "y": 1.0,
+              "curve": 0.25,
+              "c2": 0.0,
+              "c3": 0.75,
+              "c4": 1.0
+            },
+            {
+              "time": 0.28,
+              "x": 0.1,
+              "y": 0.1
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "angle": 0,
+              "curve": 0.25,
+              "c2": 0.0,
+              "c3": 0.75,
+              "c4": 1.0
+            },
+            {
+              "time": 0.38,
+              "angle": 90
+            }
+          ]
+        }
+      },
+      "slots": {
+        "ring1": {
+          "color": [
+            {
+              "time": 0,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.24,
+              "color": "ffffffcc"
+            },
+            {
+              "time": 0.45,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "ring2": {
+          "color": [
+            {
+              "time": 0,
+              "color": "ffffff00"
+            },
+            {
+              "time": 0.12,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.45,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "spark": {
+          "color": [
+            {
+              "time": 0,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.3,
+              "color": "ffffff00"
+            }
+          ]
+        }
+      }
+    },
+    "animation": {
+      "bones": {
+        "ring1": {
+          "scale": [
+            {
+              "time": 0,
+              "x": 0.2,
+              "y": 0.12,
+              "curve": 0.25,
+              "c2": 0.0,
+              "c3": 0.75,
+              "c4": 1.0
+            },
+            {
+              "time": 0.38,
+              "x": 1.25,
+              "y": 0.52
+            }
+          ]
+        },
+        "ring2": {
+          "scale": [
+            {
+              "time": 0,
+              "x": 0.1,
+              "y": 0.06,
+              "curve": 0.25,
+              "c2": 0.0,
+              "c3": 0.75,
+              "c4": 1.0
+            },
+            {
+              "time": 0.12,
+              "x": 0.15,
+              "y": 0.08,
+              "curve": 0.25,
+              "c2": 0.0,
+              "c3": 0.75,
+              "c4": 1.0
+            },
+            {
+              "time": 0.45,
+              "x": 1.0,
+              "y": 0.42
+            }
+          ]
+        },
+        "spark": {
+          "scale": [
+            {
+              "time": 0,
+              "x": 1.0,
+              "y": 1.0,
+              "curve": 0.25,
+              "c2": 0.0,
+              "c3": 0.75,
+              "c4": 1.0
+            },
+            {
+              "time": 0.28,
+              "x": 0.1,
+              "y": 0.1
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "angle": 0,
+              "curve": 0.25,
+              "c2": 0.0,
+              "c3": 0.75,
+              "c4": 1.0
+            },
+            {
+              "time": 0.38,
+              "angle": 90
+            }
+          ]
+        }
+      },
+      "slots": {
+        "ring1": {
+          "color": [
+            {
+              "time": 0,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.24,
+              "color": "ffffffcc"
+            },
+            {
+              "time": 0.45,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "ring2": {
+          "color": [
+            {
+              "time": 0,
+              "color": "ffffff00"
+            },
+            {
+              "time": 0.12,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.45,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "spark": {
+          "color": [
+            {
+              "time": 0,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.3,
+              "color": "ffffff00"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

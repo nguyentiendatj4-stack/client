@@ -1,0 +1,364 @@
+{
+  "skeleton": {
+    "hash": "lglv_ui_slot_fx_v1",
+    "spine": "3.8.99",
+    "x": -128,
+    "y": -128,
+    "width": 256,
+    "height": 256,
+    "fps": 30
+  },
+  "bones": [
+    {
+      "name": "root"
+    },
+    {
+      "name": "frame",
+      "parent": "root"
+    },
+    {
+      "name": "sweep",
+      "parent": "root"
+    }
+  ],
+  "slots": [
+    {
+      "name": "frame",
+      "bone": "frame",
+      "attachment": "frame",
+      "blend": "additive",
+      "color": "ffffff00"
+    },
+    {
+      "name": "sweep",
+      "bone": "sweep",
+      "attachment": "sweep",
+      "blend": "additive",
+      "color": "ffffff00"
+    }
+  ],
+  "skins": [
+    {
+      "name": "default",
+      "attachments": {
+        "frame": {
+          "frame": {
+            "width": 128,
+            "height": 128
+          }
+        },
+        "sweep": {
+          "sweep": {
+            "width": 40,
+            "height": 140
+          }
+        }
+      }
+    }
+  ],
+  "animations": {
+    "sweep": {
+      "bones": {
+        "sweep": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -72,
+              "y": 0,
+              "curve": 0.25,
+              "c2": 0.0,
+              "c3": 0.75,
+              "c4": 1.0
+            },
+            {
+              "time": 0.65,
+              "x": 72,
+              "y": 0
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "angle": -30,
+              "curve": 0.25,
+              "c2": 0.0,
+              "c3": 0.75,
+              "c4": 1.0
+            },
+            {
+              "time": 0.65,
+              "angle": -30
+            }
+          ]
+        },
+        "frame": {
+          "scale": [
+            {
+              "time": 0,
+              "x": 0.98,
+              "y": 0.98,
+              "curve": 0.25,
+              "c2": 0.0,
+              "c3": 0.75,
+              "c4": 1.0
+            },
+            {
+              "time": 0.35,
+              "x": 1.04,
+              "y": 1.04,
+              "curve": 0.25,
+              "c2": 0.0,
+              "c3": 0.75,
+              "c4": 1.0
+            },
+            {
+              "time": 0.75,
+              "x": 0.98,
+              "y": 0.98
+            }
+          ]
+        }
+      },
+      "slots": {
+        "sweep": {
+          "color": [
+            {
+              "time": 0,
+              "color": "ffffff00"
+            },
+            {
+              "time": 0.2,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.5,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.65,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "frame": {
+          "color": [
+            {
+              "time": 0,
+              "color": "ffffff00"
+            },
+            {
+              "time": 0.35,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.75,
+              "color": "ffffff00"
+            }
+          ]
+        }
+      }
+    },
+    "idle": {
+      "bones": {
+        "sweep": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -72,
+              "y": 0,
+              "curve": 0.25,
+              "c2": 0.0,
+              "c3": 0.75,
+              "c4": 1.0
+            },
+            {
+              "time": 0.65,
+              "x": 72,
+              "y": 0
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "angle": -30,
+              "curve": 0.25,
+              "c2": 0.0,
+              "c3": 0.75,
+              "c4": 1.0
+            },
+            {
+              "time": 0.65,
+              "angle": -30
+            }
+          ]
+        },
+        "frame": {
+          "scale": [
+            {
+              "time": 0,
+              "x": 0.98,
+              "y": 0.98,
+              "curve": 0.25,
+              "c2": 0.0,
+              "c3": 0.75,
+              "c4": 1.0
+            },
+            {
+              "time": 0.35,
+              "x": 1.04,
+              "y": 1.04,
+              "curve": 0.25,
+              "c2": 0.0,
+              "c3": 0.75,
+              "c4": 1.0
+            },
+            {
+              "time": 0.75,
+              "x": 0.98,
+              "y": 0.98
+            }
+          ]
+        }
+      },
+      "slots": {
+        "sweep": {
+          "color": [
+            {
+              "time": 0,
+              "color": "ffffff00"
+            },
+            {
+              "time": 0.2,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.5,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.65,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "frame": {
+          "color": [
+            {
+              "time": 0,
+              "color": "ffffff00"
+            },
+            {
+              "time": 0.35,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.75,
+              "color": "ffffff00"
+            }
+          ]
+        }
+      }
+    },
+    "animation": {
+      "bones": {
+        "sweep": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -72,
+              "y": 0,
+              "curve": 0.25,
+              "c2": 0.0,
+              "c3": 0.75,
+              "c4": 1.0
+            },
+            {
+              "time": 0.65,
+              "x": 72,
+              "y": 0
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "angle": -30,
+              "curve": 0.25,
+              "c2": 0.0,
+              "c3": 0.75,
+              "c4": 1.0
+            },
+            {
+              "time": 0.65,
+              "angle": -30
+            }
+          ]
+        },
+        "frame": {
+          "scale": [
+            {
+              "time": 0,
+              "x": 0.98,
+              "y": 0.98,
+              "curve": 0.25,
+              "c2": 0.0,
+              "c3": 0.75,
+              "c4": 1.0
+            },
+            {
+              "time": 0.35,
+              "x": 1.04,
+              "y": 1.04,
+              "curve": 0.25,
+              "c2": 0.0,
+              "c3": 0.75,
+              "c4": 1.0
+            },
+            {
+              "time": 0.75,
+              "x": 0.98,
+              "y": 0.98
+            }
+          ]
+        }
+      },
+      "slots": {
+        "sweep": {
+          "color": [
+            {
+              "time": 0,
+              "color": "ffffff00"
+            },
+            {
+              "time": 0.2,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.5,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.65,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "frame": {
+          "color": [
+            {
+              "time": 0,
+              "color": "ffffff00"
+            },
+            {
+              "time": 0.35,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.75,
+              "color": "ffffff00"
+            }
+          ]
+        }
+      }
+    }
+  }
+}
