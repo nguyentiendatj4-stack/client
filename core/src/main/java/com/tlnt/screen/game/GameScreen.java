@@ -5,14 +5,17 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
+import com.tlnt.core.ClientConfig;
 import com.tlnt.core.DebugCursorText;
 import com.tlnt.core.GameState;
+import com.tlnt.core.Settings;
 import com.tlnt.core.audio.AudioManager;
 import com.tlnt.core.audio.FontManager;
 import com.tlnt.engine.WorldConfig;
 import com.tlnt.engine.render.Anchor;
+import com.tlnt.engine.render.NinePatchAsset;
 import com.tlnt.engine.render.RenderContext;
-import com.tlnt.net.NetworkClient;
+import com.tlnt.net.task.ServerPacketSender;
 import com.tlnt.screen.BaseScreen;
 import com.tlnt.screen.game.dialog.LoginDialogManager;
 import com.tlnt.thirdparty.shapedrawer.ShapeDrawer;
@@ -27,6 +30,15 @@ public final class GameScreen extends BaseScreen {
    private int lastOverlayFps = -1;
    private long lastOverlayPing = Long.MIN_VALUE;
    private String cachedFpsPingText = "";
+   private final Color pillBgColor = new Color(0.09F, 0.06F, 0.03F, 0.72F);
+   private final Color pillBorderColor = new Color(0.84F, 0.67F, 0.34F, 0.58F);
+   private final NinePatchAsset statusPillPatch = NinePatchAsset.obtain("ui/13", 14);
+   private final Color statusOkColor = new Color(0.26F, 0.92F, 0.52F, 1.0F);
+   private final Color statusWaitColor = new Color(0.98F, 0.80F, 0.28F, 1.0F);
+   private final Color statusOffColor = new Color(0.95F, 0.38F, 0.32F, 1.0F);
+   private final Color statusTextColor = new Color(1.0F, 0.97F, 0.90F, 1.0F);
+   private final Color versionTextColor = new Color(0.98F, 0.94F, 0.84F, 0.85F);
+   private final Color dotScratch = new Color(1.0F, 1.0F, 1.0F, 1.0F);
 
    @Override
    public final void onShow() {
@@ -55,37 +67,57 @@ public final class GameScreen extends BaseScreen {
          ctx.drawText(FontManager.DEFAULT_FONT, DebugCursorText.text, cursorPos.x, cursorPos.y + 20.0F, Anchor.CENTER, 30.0F, this.tmpCursorColor);
       }
 
-      // iPhone: keep Zoom/FPS/Ping neatly below the raised joystick and clear of rounded corners (+ OTA layout offset)
       boolean isIOS = Gdx.app.getType() == Application.ApplicationType.iOS;
-      float infoX = (isIOS ? 76.0F : 10.0F) + com.tlnt.core.HudLayoutConfig.fpsOffsetX(isIOS);
-      float infoY = (isIOS ? 22.0F : 10.0F) + com.tlnt.core.HudLayoutConfig.fpsOffsetY(isIOS);
-      float zoom = ctx.getWorldCamera().zoom;
-      if (zoom != this.lastOverlayZoom) {
-         this.lastOverlayZoom = zoom;
-         this.cachedZoomText = "Zoom: " + zoom;
+      if (Settings.showDebugStats) {
+         float infoX = (isIOS ? 76.0F : 12.0F) + com.tlnt.core.HudLayoutConfig.fpsOffsetX(isIOS);
+         float infoY = (isIOS ? 18.0F : 10.0F) + com.tlnt.core.HudLayoutConfig.fpsOffsetY(isIOS);
+         int fps = Gdx.graphics.getFramesPerSecond();
+         long ping = GameState.pingMs;
+         if (fps != this.lastOverlayFps || ping != this.lastOverlayPing) {
+            this.lastOverlayFps = fps;
+            this.lastOverlayPing = ping;
+            this.cachedFpsPingText = "FPS: " + fps + " • Ping: " + (ping > 0L ? (ping + " ms") : "...");
+         }
+         ShapeDrawer dbgSd = ctx.getShapeDrawer();
+         dbgSd.drawFilledRectangle(infoX, infoY, 210.0F, 26.0F, this.pillBgColor);
+         dbgSd.drawRectangle(infoX, infoY, 210.0F, 26.0F, this.pillBorderColor, 1.2F);
+         ctx.drawText(FontManager.PLAIN_FONT, this.cachedFpsPingText, infoX + 10.0F, infoY + 13.5F, Anchor.MIDDLE_LEFT, 15.0F, this.statusTextColor);
       }
-      int fps = Gdx.graphics.getFramesPerSecond();
-      long ping = GameState.pingMs;
-      if (fps != this.lastOverlayFps || ping != this.lastOverlayPing) {
-         this.lastOverlayFps = fps;
-         this.lastOverlayPing = ping;
-         this.cachedFpsPingText = "FPS: " + fps + " - Ping: " + ping + " ms";
+
+      // HUD-matched bronze-jade Server Status Pill (top-right) using authentic ui/13 NinePatch + crisp DEFAULT_FONT
+      boolean isOnline = ServerPacketSender.INSTANCE != null && ServerPacketSender.INSTANCE.isConnected();
+      boolean isConnecting = !isOnline && ServerPacketSender.INSTANCE != null && ServerPacketSender.INSTANCE.isConnecting();
+      Color baseDot = isOnline ? this.statusOkColor : (isConnecting ? this.statusWaitColor : this.statusOffColor);
+      float pulseAlpha = isConnecting ? GameUtils.oscillate(0.18F, 0.35F, 1.0F) : 1.0F;
+      this.dotScratch.set(baseDot.r, baseDot.g, baseDot.b, pulseAlpha);
+      long livePing = GameState.pingMs;
+      String statusLabel;
+      if (isOnline) {
+         statusLabel = livePing > 0L ? ("Trực tuyến  |  " + livePing + " ms") : "Trực tuyến";
+      } else if (isConnecting) {
+         statusLabel = "Đang kết nối...";
+      } else {
+         statusLabel = "Chưa kết nối";
       }
-      ctx.drawText(FontManager.PLAIN_FONT, this.cachedZoomText, infoX, infoY + 20.0F, Anchor.MIDDLE_LEFT, 20.0F, Color.WHITE);
-      ctx.drawText(FontManager.PLAIN_FONT, this.cachedFpsPingText, infoX, infoY, Anchor.MIDDLE_LEFT, 20.0F, Color.WHITE);
-      Color statusColor = NetworkClient.connected ? Color.GREEN : (NetworkClient.connecting ? Color.GRAY : Color.RED);
-      float statusAlpha = !NetworkClient.connected && NetworkClient.connecting ? GameUtils.oscillate(0.1F, 0.0F, 1.0F) : 1.0F;
-      ctx.getShapeDrawer().setColorRGBA(statusColor.r, statusColor.g, statusColor.b, statusAlpha);
+
+      float pillW = isOnline && livePing > 0L ? 270.0F : 200.0F;
+      float pillH = 44.0F;
+      float pillX = (float)WorldConfig.VIEWPORT_WIDTH - pillW - (isIOS ? 40.0F : 18.0F);
+      float pillY = (float)WorldConfig.VIEWPORT_HEIGHT - pillH - (isIOS ? 26.0F : 16.0F);
+      ctx.drawNinePatch(this.statusPillPatch, pillX, pillY, pillW, pillH, Anchor.BOTTOM_LEFT);
       ShapeDrawer shapeDrawer = ctx.getShapeDrawer();
-      float circleX = (float)(WorldConfig.VIEWPORT_WIDTH - 15);
-      shapeDrawer.drawFilledCircle(circleX, (float)(WorldConfig.VIEWPORT_HEIGHT - 15), 10.0F);
-      ctx.getShapeDrawer().setColorRGBA(1.0F, 1.0F, 1.0F, statusAlpha);
-      shapeDrawer = ctx.getShapeDrawer();
-      shapeDrawer.drawCircle(
-         (float)(WorldConfig.VIEWPORT_WIDTH - 15),
-         (float)(WorldConfig.VIEWPORT_HEIGHT - 15),
-         10.0F,
-         2.0F
+      shapeDrawer.drawFilledCircle(pillX + 24.0F, pillY + pillH * 0.5F, 6.0F, this.dotScratch);
+      ctx.drawText(FontManager.DEFAULT_FONT, statusLabel, pillX + 40.0F, pillY + pillH * 0.52F, Anchor.MIDDLE_LEFT, 20.0F, this.statusTextColor);
+
+      // Crisp client version watermark at bottom-left (clear of bottom-right web toolbar)
+      ctx.drawText(
+         FontManager.DEFAULT_FONT,
+         "v" + ClientConfig.VERSION,
+         isIOS ? 42.0F : 18.0F,
+         Settings.showDebugStats ? (isIOS ? 54.0F : 46.0F) : (isIOS ? 22.0F : 14.0F),
+         Anchor.BOTTOM_LEFT,
+         18.0F,
+         this.versionTextColor
       );
       ctx.endBatch();
    }

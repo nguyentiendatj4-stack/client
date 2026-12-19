@@ -2175,6 +2175,14 @@ public final class ServerPacketSender implements Disposable {
       }
    }
 
+   public final boolean isConnected() {
+      return this.networkClient != null && this.networkClient.isConnected();
+   }
+
+   public final boolean isConnecting() {
+      return this.networkClient != null && this.networkClient.isConnecting();
+   }
+
    public final void disconnect() {
       this.networkClient.disconnect();
    }

@@ -41,6 +41,8 @@
 -keep class com.tlnt.net.KryoNetworkClient { *; }
 -keep class com.tlnt.net.NetworkClient { *; }
 -keep interface com.tlnt.net.INetworkClient { *; }
+-keep class com.tlnt.core.JvmTaskScheduler { *; }
+-keep interface com.tlnt.core.TaskScheduler$IScheduler { *; }
 # Kryo packets: FieldSerializer writes fields IN NAME ORDER -> renaming = protocol mismatch with the server.
 -keep class com.tlnt.net.DataPacket { *; }
 -keep class com.tlnt.net.FragmentPacket { *; }

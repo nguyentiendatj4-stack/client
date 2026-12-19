@@ -19,6 +19,9 @@ public final class DownloadProgressUpdater extends HttpClient.ProgressCallback {
          this.downloadTask.loadingDialog.currentIndex = 0;
       }
 
+      if (bytes > 0) {
+         this.downloadTask.loadingDialog.recordBytesDelta(bytes);
+      }
       this.downloadTask.loadingDialog.updateProgressText();
    }
 }

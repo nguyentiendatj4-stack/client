@@ -21,6 +21,10 @@ public final class TargetPortrait extends ShapeButton {
    public TextureAsset hpBarFill;
    public TextureAsset mpBarFill;
    public TextureAsset expBarFill;
+   private float trailHpRatio = -1.0F;
+   private final Color shadowColor = new Color(0.08F, 0.04F, 0.02F, 0.85F);
+   private final Color nameColor = Color.valueOf("FFF6DC");
+   private final Color trailBarColor = new Color(1.0F, 0.86F, 0.52F, 0.85F);
 
    public TargetPortrait(RenderContext renderContext) {
       super(renderContext);
@@ -61,6 +65,16 @@ public final class TargetPortrait extends ShapeButton {
          TextureAsset fillTexture = this.hpBarFill;
          float barX = this.getX() + 141.0F;
          float barY = this.getY() + 108.0F;
+         float actualHpRatio = Math.max(0.0F, Math.min(1.0F, PlayerEntity.getInstance().POOL2.getHpRatio()));
+         if (this.trailHpRatio < 0.0F || actualHpRatio > this.trailHpRatio) {
+            this.trailHpRatio = actualHpRatio;
+         } else if (this.trailHpRatio > actualHpRatio) {
+            this.trailHpRatio = Math.max(actualHpRatio, this.trailHpRatio - Gdx.graphics.getDeltaTime() * 0.65F);
+         }
+         if (this.trailHpRatio > actualHpRatio + 0.004F) {
+            float trailW = (float)this.hpBarFill.getWidth() * this.trailHpRatio;
+            ctx.getShapeDrawer().drawFilledRectangle(barX + 1.0F, barY + 2.0F, Math.max(0.0F, trailW - 2.0F), Math.max(1.0F, (float)this.hpBarFill.getHeight() - 4.0F), this.trailBarColor);
+         }
          ctx.drawTextureCropped(
             fillTexture,
             barX,
@@ -68,7 +82,7 @@ public final class TargetPortrait extends ShapeButton {
             Anchor.BOTTOM_LEFT,
             0,
             0,
-            (int)((float)this.hpBarFill.getWidth() * PlayerEntity.getInstance().POOL2.getHpRatio()),
+            (int)((float)this.hpBarFill.getWidth() * actualHpRatio),
             this.hpBarFill.getHeight()
          );
          ctx = super.renderContext;
@@ -96,36 +110,15 @@ public final class TargetPortrait extends ShapeButton {
                (int)((float)this.expBarFill.getWidth() * PlayerEntity.getInstance().POOL2.getActivityPointsRatio()),
                this.expBarFill.getHeight()
             );
-         super.renderContext
-            .drawText(
-               FontManager.DEFAULT_FONT,
-               PlayerEntity.getInstance().getCharacterName(),
-               this.getX() + 142.0F,
-               this.getY() + 137.0F,
-               Anchor.BOTTOM_LEFT,
-               21.0F,
-               Color.valueOf("FFF6DC")
-            );
-         super.renderContext
-            .drawText(
-               FontManager.DEFAULT_FONT,
-               PlayerEntity.getInstance().POOL2.currentHp + "/" + PlayerEntity.getInstance().POOL2.maxHp,
-               this.getX() + 279.0F,
-               this.getY() + 112.0F,
-               Anchor.BOTTOM_CENTER,
-               17.0F,
-               Color.WHITE
-            );
-         super.renderContext
-            .drawText(
-               FontManager.DEFAULT_FONT,
-               PlayerEntity.getInstance().POOL2.currentMp + "/" + PlayerEntity.getInstance().POOL2.maxMp,
-               this.getX() + 271.0F,
-               this.getY() + 75.0F,
-               Anchor.BOTTOM_CENTER,
-               17.0F,
-               Color.WHITE
-            );
+         String charName = PlayerEntity.getInstance().getCharacterName();
+         super.renderContext.drawText(FontManager.DEFAULT_FONT, charName, this.getX() + 144.5F, this.getY() + 142.5F, Anchor.BOTTOM_LEFT, 20.0F, this.shadowColor);
+         super.renderContext.drawText(FontManager.DEFAULT_FONT, charName, this.getX() + 143.0F, this.getY() + 144.0F, Anchor.BOTTOM_LEFT, 20.0F, this.nameColor);
+         String hpText = PlayerEntity.getInstance().POOL2.currentHp + "/" + PlayerEntity.getInstance().POOL2.maxHp;
+         super.renderContext.drawText(FontManager.DEFAULT_FONT, hpText, this.getX() + 280.5F, this.getY() + 111.5F, Anchor.BOTTOM_CENTER, 17.0F, this.shadowColor);
+         super.renderContext.drawText(FontManager.DEFAULT_FONT, hpText, this.getX() + 279.0F, this.getY() + 113.0F, Anchor.BOTTOM_CENTER, 17.0F, Color.WHITE);
+         String mpText = PlayerEntity.getInstance().POOL2.currentMp + "/" + PlayerEntity.getInstance().POOL2.maxMp;
+         super.renderContext.drawText(FontManager.DEFAULT_FONT, mpText, this.getX() + 272.5F, this.getY() + 74.5F, Anchor.BOTTOM_CENTER, 17.0F, this.shadowColor);
+         super.renderContext.drawText(FontManager.DEFAULT_FONT, mpText, this.getX() + 271.0F, this.getY() + 76.0F, Anchor.BOTTOM_CENTER, 17.0F, Color.WHITE);
          super.renderContext.resetBatchColor();
       }
    }

@@ -83,6 +83,7 @@ public final class GameHud extends GamePanel {
       this.addActor(this.targetPortrait = new TargetPortrait(super.renderContext));
       this.addActor(this.exitButton = new ExitButton(super.renderContext));
       this.addActor(this.updateNowHudButton = new UpdateNowHudButton(super.renderContext));
+      this.updateNowHudButton.setVisible(false);
       this.addActor(this.mapToggleButton = new MapToggleButton(super.renderContext));
       this.addActor(this.announcementBar = new AnnouncementBar(super.renderContext));
       this.addActor(this.questPartyPanel = new QuestPartyPanel(super.renderContext));

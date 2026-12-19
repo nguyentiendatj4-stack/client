@@ -16,6 +16,7 @@ public final class Settings {
    public static boolean hideAura;
    public static boolean reduceCrowdFx;
    public static boolean hideFtueGuide;
+   public static boolean showDebugStats;
    public static boolean isCapturingKeybind;
    public static int pendingKeybindIndex;
    public static int[] keybindings;
@@ -63,6 +64,7 @@ public final class Settings {
       hideAura = prefs.getBoolean("hideaura", false);
       reduceCrowdFx = prefs.getBoolean("reducecrowdfx", false);
       hideFtueGuide = prefs.getBoolean("hideftueguide", false);
+      showDebugStats = prefs.getBoolean("showdebugstats", false);
    }
 
    public static void clearPreferences() {
@@ -88,6 +90,12 @@ public final class Settings {
    public static void saveHideFtueGuide(boolean hide) {
       hideFtueGuide = hide;
       prefs.putBoolean("hideftueguide", hide);
+      prefs.flush();
+   }
+
+   public static void saveShowDebugStats(boolean show) {
+      showDebugStats = show;
+      prefs.putBoolean("showdebugstats", show);
       prefs.flush();
    }
 

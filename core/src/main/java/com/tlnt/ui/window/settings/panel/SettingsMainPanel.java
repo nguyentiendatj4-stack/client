@@ -30,6 +30,7 @@ public class SettingsMainPanel extends GamePanel {
    public SettingsToggleButton hideEffectsCheckbox;
    public SettingsToggleButton hideAuraCheckbox;
    public SettingsToggleButton reduceCrowdFxCheckbox;
+   public SettingsToggleButton showDebugStatsCheckbox;
    public SettingsToggleButton smallScreenCheckbox;
    public SettingsToggleButton fullscreenCheckbox;
    public TextraLabel secondaryPasswordNoteLabel;
@@ -137,6 +138,16 @@ public class SettingsMainPanel extends GamePanel {
             GameDataLoader.triggerManualUpdate();
          }
       });
+      this.showDebugStatsCheckbox = new SettingsToggleButton("Hiện FPS/Ping", super.renderContext);
+      this.showDebugStatsCheckbox.setSize(220.0F, 54.0F);
+      this.showDebugStatsCheckbox.setPosition(155.0F, 52.0F);
+      this.addActor(this.showDebugStatsCheckbox);
+      this.showDebugStatsCheckbox.addListener(new ClickListener() {
+         @Override
+         public void clicked(InputEvent event, float x, float y) {
+            Settings.saveShowDebugStats(SettingsMainPanel.this.showDebugStatsCheckbox.isChecked());
+         }
+      });
    }
 
    public void applyDisplaySettings() {
@@ -154,6 +165,7 @@ public class SettingsMainPanel extends GamePanel {
       this.hideEffectsCheckbox.setChecked(Settings.hideEffects);
       this.hideAuraCheckbox.setChecked(Settings.hideAura);
       this.reduceCrowdFxCheckbox.setChecked(Settings.reduceCrowdFx);
+      this.showDebugStatsCheckbox.setChecked(Settings.showDebugStats);
    }
 
    @Override

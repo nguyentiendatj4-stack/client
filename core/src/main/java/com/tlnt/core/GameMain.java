@@ -32,7 +32,9 @@ public final class GameMain extends Game {
    @Override
    public final void create() {
       // Set first: errors while loading settings / skeletons are also written to crash.txt.
-      Thread.setDefaultUncaughtExceptionHandler(new CrashHandler(this));
+      if (Gdx.app == null || Gdx.app.getType() != com.badlogic.gdx.Application.ApplicationType.WebGL) {
+         Thread.setDefaultUncaughtExceptionHandler(new CrashHandler(this));
+      }
       Settings.loadSettings();
       SkeletonLoader.init();
       instance = this;
@@ -48,6 +50,9 @@ public final class GameMain extends Game {
    }
 
    public static void applyDisplayMode() {
+      if (Gdx.app != null && Gdx.app.getType() == com.badlogic.gdx.Application.ApplicationType.WebGL) {
+         return;
+      }
       if (Settings.isFullscreen()) {
          Graphics.DisplayMode displayMode = Gdx.graphics.getDisplayMode();
          Gdx.graphics.setFullscreenMode(displayMode);

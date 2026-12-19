@@ -212,6 +212,10 @@ public final class GameUtils {
    }
 
    public static void sleepMillis(int millis) {
+      if (com.badlogic.gdx.Gdx.app != null
+            && com.badlogic.gdx.Gdx.app.getType() == com.badlogic.gdx.Application.ApplicationType.WebGL) {
+         return;
+      }
       try {
          Thread.sleep((long)millis);
       } catch (Exception e) {

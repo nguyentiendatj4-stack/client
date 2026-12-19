@@ -23,6 +23,7 @@ public final class OffscreenTargetArrow extends SpineSkeletonComponent {
    public final Vector2 effectStartTime = new Vector2();
    public final Rectangle effectDuration = new Rectangle();
    public boolean isArrowVisible;
+   private float bobTimer;
 
    public OffscreenTargetArrow(PlayerEntity player) {
       super(player.getEntity());
@@ -30,7 +31,7 @@ public final class OffscreenTargetArrow extends SpineSkeletonComponent {
       this.setRenderOrder(1.0E8F);
       this.requestLayerChange("skeletons/vfxs/guide_arrow", 0.25F, new SkeletonLoader.AnimationMixConfig());
       this.playAnimation("idle", true, 1.5F);
-      this.setScaleMultiplier(2.0F);
+      this.setScaleMultiplier(1.18F);
       super.autoFlipEnabled = false;
       this.setEnabled(false);
    }
@@ -104,11 +105,14 @@ public final class OffscreenTargetArrow extends SpineSkeletonComponent {
          }
       }
 
+      this.bobTimer += delta;
       Vector2 playerCenter = this.projectile2.getCenterPosition();
       Vector2 toTarget;
       float angleDeg = (toTarget = this.effectStartTime.cpy().sub(playerCenter)).angleDeg();
       this.setMixDuration(angleDeg);
-      this.lastTemplate.set(playerCenter).add(toTarget.nor().scl(1.0F));
+      float orbitDist = 1.24F + 0.14F * (float)Math.sin(this.bobTimer * 4.2F);
+      this.lastTemplate.set(playerCenter).add(toTarget.nor().scl(orbitDist));
+      super.effectDuration.set(1.0F, 0.96F, 0.86F, 0.80F + 0.18F * (0.5F + 0.5F * (float)Math.sin(this.bobTimer * 3.2F)));
    }
 
    @Override

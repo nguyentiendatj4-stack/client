@@ -31,12 +31,16 @@ public final class LoadingDialog extends SlideInDialog {
    public int fileTotal;
    public volatile boolean wasInGameBeforeUpdate;
    public volatile WindowType returnWindow = WindowType.LOGIN_PANEL;
+   public volatile float bytesPerSecond;
+   public volatile boolean hasError;
+   private long speedWindowStartMs;
+   private long speedWindowBytes;
 
    public LoadingDialog(RenderContext renderContext) {
       super(renderContext, WindowType.DOWNLOAD_RESOURCES_PANEL);
       LoadingTitlePanel titlePanel;
       (titlePanel = new LoadingTitlePanel(this, super.renderContext)).setSize(1009.0F, 379.0F);
-      titlePanel.setPosition((float)WorldConfig.VIEWPORT_WIDTH / 2.1F, (float)WorldConfig.VIEWPORT_HEIGHT / 1.7F, 1);
+      titlePanel.setPosition((float)WorldConfig.VIEWPORT_WIDTH / 2.0F, (float)WorldConfig.VIEWPORT_HEIGHT / 1.72F, 1);
       this.addActor(titlePanel);
       SpineSkeletonActor logoActor;
       (logoActor = new SpineSkeletonActor()).setRenderer(super.renderContext.getSkeletonRenderer());
@@ -46,16 +50,16 @@ public final class LoadingDialog extends SlideInDialog {
       AnimationState animState = logoActor.getAnimationState();
       String animationName = "animation";
       animState.setAnimation(0, animationName, true);
-      logoActor.setPosition(titlePanel.getWidth() / 1.85F, titlePanel.getHeight() - 50.0F, 2);
+      logoActor.setPosition(titlePanel.getWidth() / 2.0F, titlePanel.getHeight() - 50.0F, 2);
       titlePanel.addActor(logoActor);
       LoadingDialogButton downloadButton;
-      (downloadButton = new LoadingDialogButton(this, "Tải", super.renderContext)).setSize(169.0F, 63.0F);
-      downloadButton.setPosition(368.0F, 142.0F);
+      (downloadButton = new LoadingDialogButton(this, "Tải", super.renderContext)).setSize(180.0F, 60.0F);
+      downloadButton.setPosition(308.5F, 106.0F);
       titlePanel.addActor(downloadButton);
       downloadButton.addListener(new StartDownloadClickListener(this));
       LoadingDialogButton closeButton;
-      (closeButton = new LoadingDialogButton(this, "Đóng", super.renderContext)).setSize(169.0F, 63.0F);
-      closeButton.setPosition(550.0F, 142.0F);
+      (closeButton = new LoadingDialogButton(this, "Đóng", super.renderContext)).setSize(180.0F, 60.0F);
+      closeButton.setPosition(520.5F, 106.0F);
       titlePanel.addActor(closeButton);
       closeButton.addListener(new ClickListener() {
          @Override
@@ -81,13 +85,22 @@ public final class LoadingDialog extends SlideInDialog {
       this.totalCount = totalCount;
       this.fileTotal = taskQueue.size;
       this.doneFiles = 0;
+      this.currentIndex = 0;
+      this.bytesPerSecond = 0.0F;
+      this.hasError = false;
+      this.speedWindowStartMs = 0L;
+      this.speedWindowBytes = 0L;
       this.loadingCategory = loadingCategory;
-      this.progressText = "Tải dữ liệu " + GameUtils.formatFileSize((long)this.totalCount);
+      this.progressText = "Gói bản đồ, nhân vật & âm thanh HD (" + GameUtils.formatFileSize((long)this.totalCount) + ")";
    }
 
    public synchronized void processNextTask() {
       if (!this.downloading && this.taskQueue != null && !this.taskQueue.isEmpty()) {
          this.downloading = true;
+         this.hasError = false;
+         this.speedWindowStartMs = System.currentTimeMillis();
+         this.speedWindowBytes = 0L;
+         this.bytesPerSecond = 0.0F;
          // Resume after an error: finished files are no longer in the queue, progress starts from what is already done.
          int remaining = 0;
          for (DownloadEntry entry : this.taskQueue) {
@@ -101,19 +114,52 @@ public final class LoadingDialog extends SlideInDialog {
       }
    }
 
-   /** One fixed line for both downloading and extracting: "Tải dữ liệu 45 MB/225 MB (12/29)". */
+   public void recordBytesDelta(int bytes) {
+      if (bytes <= 0) {
+         return;
+      }
+      long now = System.currentTimeMillis();
+      if (this.speedWindowStartMs == 0L) {
+         this.speedWindowStartMs = now;
+      }
+      this.speedWindowBytes += bytes;
+      long elapsedMs = now - this.speedWindowStartMs;
+      if (elapsedMs >= 500L) {
+         float inst = (float)this.speedWindowBytes * 1000.0F / (float)elapsedMs;
+         this.bytesPerSecond = this.bytesPerSecond <= 0.0F ? inst : (this.bytesPerSecond * 0.6F + inst * 0.4F);
+         this.speedWindowStartMs = now;
+         this.speedWindowBytes = 0L;
+      }
+   }
+
+   public float getProgressRatio() {
+      if (this.totalCount <= 0) {
+         return 0.0F;
+      }
+      return Math.max(0.0F, Math.min(1.0F, (float)this.currentIndex / (float)this.totalCount));
+   }
+
+   /** One fixed line for both downloading and extracting: "45 MB / 225 MB • 6.2 MB/s (12/29)". */
    public void updateProgressText() {
-      this.progressText = "Tải dữ liệu "
-         + GameUtils.formatFileSize((long)this.currentIndex)
-         + "/"
-         + GameUtils.formatFileSize((long)this.totalCount)
-         + " (" + Math.min(this.doneFiles + 1, this.fileTotal) + "/" + this.fileTotal + ")";
+      StringBuilder sb = new StringBuilder();
+      sb.append(GameUtils.formatFileSize((long)this.currentIndex))
+        .append(" / ")
+        .append(GameUtils.formatFileSize((long)this.totalCount));
+      if (this.bytesPerSecond > 1024.0F) {
+         sb.append(" | ").append(GameUtils.formatFileSize((long)this.bytesPerSecond)).append("/s");
+      }
+      if (this.fileTotal > 0) {
+         sb.append("  (").append(Math.min(this.doneFiles + 1, this.fileTotal)).append("/").append(this.fileTotal).append(")");
+      }
+      this.progressText = sb.toString();
    }
 
    /** The download thread stopped on an error: show the message and allow pressing "Download" again. */
    public void fail(String message) {
       this.progressText = message;
       this.downloading = false;
+      this.hasError = true;
+      this.bytesPerSecond = 0.0F;
    }
 
 }

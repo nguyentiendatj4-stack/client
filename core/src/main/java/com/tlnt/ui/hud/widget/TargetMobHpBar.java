@@ -1,5 +1,6 @@
 package com.tlnt.ui.hud.widget;
 
+import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.Batch;
 import com.tlnt.core.GameState;
@@ -20,6 +21,13 @@ public final class TargetMobHpBar extends ShapeButton implements RenderListener 
    public TextureAsset hpBarTexture;
    public NinePatchAsset namePlateBg;
    public MobEntity targetMob;
+   private MobEntity lastTargetMob;
+   private float trailHpRatio = 1.0F;
+   private final Color trailColor = new Color(1.0F, 0.88F, 0.48F, 0.90F);
+   private final Color bossBorderColor = new Color(1.0F, 0.80F, 0.25F, 0.85F);
+   private final Color shadowColor = new Color(0.06F, 0.03F, 0.01F, 0.88F);
+   private final Color normalNameColor = Color.valueOf("FFF4CC");
+   private final Color bossNameColor = Color.valueOf("FFE066");
 
    public TargetMobHpBar(RenderContext renderContext) {
       super(renderContext);
@@ -54,6 +62,21 @@ public final class TargetMobHpBar extends ShapeButton implements RenderListener 
          float barWidth = (float)this.hpBarTexture.getWidth();
          MobData mobData = this.targetMob.POOL2;
          float hpRatio = mobData.maxHp > 0 ? Math.max(0.0F, Math.min(1.0F, (float)this.targetMob.POOL2.currentHp / (float)mobData.maxHp)) : 0.0F;
+         if (this.targetMob != this.lastTargetMob || hpRatio > this.trailHpRatio) {
+            this.lastTargetMob = this.targetMob;
+            this.trailHpRatio = hpRatio;
+         } else if (this.trailHpRatio > hpRatio) {
+            this.trailHpRatio = Math.max(hpRatio, this.trailHpRatio - Gdx.graphics.getDeltaTime() * 0.75F);
+         }
+         if (this.trailHpRatio > hpRatio + 0.004F) {
+            ctx.getShapeDrawer().drawFilledRectangle(
+               barX + 1.0F,
+               barY + 1.0F,
+               Math.max(0.0F, barWidth * this.trailHpRatio - 2.0F),
+               Math.max(1.0F, (float)this.hpBarTexture.getHeight() - 2.0F),
+               this.trailColor
+            );
+         }
          ctx.drawTextureCropped(
             texture,
             barX,
@@ -64,26 +87,16 @@ public final class TargetMobHpBar extends ShapeButton implements RenderListener 
             (int)(barWidth * hpRatio),
             this.hpBarTexture.getHeight()
          );
-         super.renderContext
-            .drawText(
-               FontManager.DEFAULT_FONT,
-               this.targetMob.POOL2.currentHp + "/" + this.targetMob.POOL2.maxHp,
-               this.getX() + this.getWidth() / 2.0F,
-               this.getY() + this.getHeight() / 2.0F + 2.0F,
-               Anchor.CENTER,
-               16.0F,
-               Color.WHITE
-            );
-         super.renderContext
-            .drawText(
-               FontManager.DEFAULT_FONT,
-               "Lv." + this.targetMob.POOL2.level + " " + this.targetMob.POOL2.template.variants[this.targetMob.POOL2.variantIndex].displayName,
-               this.getX() + this.getWidth() / 2.0F,
-               this.getY() + this.getHeight() + 19.0F,
-               Anchor.CENTER,
-               19.0F,
-               Color.valueOf("FFF4CC")
-            );
+         boolean isBossOrElite = mobData.variantIndex >= 2;
+         if (isBossOrElite) {
+            ctx.getShapeDrawer().drawRectangle(this.getX() - 1.0F, this.getY() - 1.0F, this.getWidth() + 2.0F, this.getHeight() + 2.0F, this.bossBorderColor, 2.0F);
+         }
+         String hpStr = this.targetMob.POOL2.currentHp + "/" + this.targetMob.POOL2.maxHp;
+         super.renderContext.drawText(FontManager.DEFAULT_FONT, hpStr, this.getX() + this.getWidth() / 2.0F + 1.5F, this.getY() + this.getHeight() / 2.0F + 0.5F, Anchor.CENTER, 16.0F, this.shadowColor);
+         super.renderContext.drawText(FontManager.DEFAULT_FONT, hpStr, this.getX() + this.getWidth() / 2.0F, this.getY() + this.getHeight() / 2.0F + 2.0F, Anchor.CENTER, 16.0F, Color.WHITE);
+         String mobLabel = (isBossOrElite ? "★ " : "") + "Lv." + this.targetMob.POOL2.level + " " + this.targetMob.POOL2.template.variants[this.targetMob.POOL2.variantIndex].displayName;
+         super.renderContext.drawText(FontManager.DEFAULT_FONT, mobLabel, this.getX() + this.getWidth() / 2.0F + 1.5F, this.getY() + this.getHeight() + 17.5F, Anchor.CENTER, 19.0F, this.shadowColor);
+         super.renderContext.drawText(FontManager.DEFAULT_FONT, mobLabel, this.getX() + this.getWidth() / 2.0F, this.getY() + this.getHeight() + 19.0F, Anchor.CENTER, 19.0F, isBossOrElite ? this.bossNameColor : this.normalNameColor);
       }
    }
 

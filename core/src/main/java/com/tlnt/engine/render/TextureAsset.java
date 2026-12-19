@@ -330,7 +330,17 @@ public final class TextureAsset implements Disposable {
 
    public final void applyTextureBytes(byte[] bytes) {
       if (bytes != null && bytes.length > 0) {
-         this.setOwnedTexture(createTexture(bytes));
+         Texture old = (this.ownsTexture && this.region != null) ? this.region.getTexture() : null;
+         Texture fresh = createTexture(bytes);
+         if (fresh != null) {
+            this.setOwnedTexture(fresh);
+            if (old != null && old != fresh) {
+               try {
+                  old.dispose();
+               } catch (Throwable ignored) {
+               }
+            }
+         }
       }
    }
 

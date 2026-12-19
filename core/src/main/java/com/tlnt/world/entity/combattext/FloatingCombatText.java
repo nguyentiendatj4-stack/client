@@ -66,10 +66,13 @@ public final class FloatingCombatText extends GameObject {
            case CombatTextType.HEAL: {
                // CRITICAL HIT (oversized golden-flame burst pop!)
                this.owner = FontManager.CRIT_DAMAGE_FONT;
-               this.target2 = new Color(1.0F, 0.88F, 0.24F, 1.0F);
-               this.targetPosition.set(this.startPosition).add(spreadX * 0.55f, GameUtils.randomFloat(1.35f, 1.68f));
-               this.phaseDuration = 0.48f;
-               this.target = 1.85f;
+               if (this.POOL != null && !this.POOL.endsWith("!")) {
+                  this.POOL = this.POOL + "!";
+               }
+               this.target2 = new Color(1.0F, 0.86F, 0.20F, 1.0F);
+               this.targetPosition.set(this.startPosition).add(spreadX * 0.55f, GameUtils.randomFloat(1.42f, 1.78f));
+               this.phaseDuration = 0.44f;
+               this.target = 2.05f;
                this.movementComponent = 1.0f;
                return;
            }
@@ -126,15 +129,18 @@ public final class FloatingCombatText extends GameObject {
            case CombatTextType.HEAL: {
                switch (this.animPhase) {
                    case 0: {
-                       float progressHeal;
                        delta = this.elapsed / this.phaseDuration;
                        if (delta >= 1.0f) {
                            this.elapsed = 0.0f;
-                           this.phaseDuration = 0.5f;
+                           this.phaseDuration = 0.46f;
                            this.animPhase = (byte)(this.animPhase + 1);
                            break;
                        }
-                       this.target = Interpolation.fastSlow.apply(1.25f, 2.55f, delta);
+                       if (delta < 0.45f) {
+                           this.target = Interpolation.swingOut.apply(1.15f, 2.75f, delta / 0.45f);
+                       } else {
+                           this.target = Interpolation.pow2Out.apply(2.75f, 2.25f, (delta - 0.45f) / 0.55f);
+                       }
                        this.worldPosition.set(Interpolation.fastSlow.apply(this.startPosition.x, this.targetPosition.x, delta), Interpolation.fastSlow.apply(this.startPosition.y, this.targetPosition.y, delta), 0.0f);
                        break block0;
                    }
@@ -145,7 +151,7 @@ public final class FloatingCombatText extends GameObject {
                            this.returnToPool();
                            break block0;
                        }
-                       this.target = Interpolation.fastSlow.apply(2.55f, 1.35f, delta);
+                       this.target = Interpolation.fastSlow.apply(2.25f, 1.35f, delta);
                        this.movementComponent = Interpolation.fastSlow.apply(1.0f, 0.0f, delta);
                    }
                }

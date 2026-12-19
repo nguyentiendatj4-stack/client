@@ -75,9 +75,24 @@ public final class RegisterDialog extends SlideInDialog {
       registerButton.addListener(new RegisterCaptchaRefreshListener(this));
    }
 
+   private long lastCaptchaRetryAt;
+
    @Override
    public final void onOpen() {
+      this.lastCaptchaRetryAt = System.currentTimeMillis();
       ServerPacketSender.getInstance().sendCreateCharacter();
+   }
+
+   @Override
+   public final void onUpdate(float delta) {
+      if (this.isVisible() && com.tlnt.core.GameState.captchaTexture.region == null) {
+         long now = System.currentTimeMillis();
+         ServerPacketSender sender = ServerPacketSender.getInstance();
+         if (now - this.lastCaptchaRetryAt >= 1500L && sender.networkClient != null && sender.networkClient.isConnected()) {
+            this.lastCaptchaRetryAt = now;
+            sender.sendCreateCharacter();
+         }
+      }
    }
 
    public void submitRegister() {
