@@ -431,6 +431,14 @@ public final class LoginScreen extends BaseScreen {
    private static final int[] SKILL_SLOT_KEYBINDS = {4, 6, 8, 10, 12, 14};
 
    @Override
+   public final void resize(int width, int height) {
+      super.resize(width, height);
+      if (this.debugScrollPane != null && this.debugScrollPane.POOL2 != null) {
+         this.debugScrollPane.POOL2.applyLayout();
+      }
+   }
+
+   @Override
    public final void onDispose() {
       this.box2dDebugRenderer = null;
       this.editorViewport = null;

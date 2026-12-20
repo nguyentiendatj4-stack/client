@@ -18,6 +18,7 @@ import com.tlnt.util.GameUtils;
 import java.util.concurrent.TimeUnit;
 
 public final class LoadingDialog extends SlideInDialog {
+   public LoadingTitlePanel titlePanel;
    public String progressText = "";
    public String loadingCategory;
    public int totalCount;
@@ -38,10 +39,10 @@ public final class LoadingDialog extends SlideInDialog {
 
    public LoadingDialog(RenderContext renderContext) {
       super(renderContext, WindowType.DOWNLOAD_RESOURCES_PANEL);
-      LoadingTitlePanel titlePanel;
-      (titlePanel = new LoadingTitlePanel(this, super.renderContext)).setSize(1009.0F, 379.0F);
-      titlePanel.setPosition((float)WorldConfig.VIEWPORT_WIDTH / 2.0F, (float)WorldConfig.VIEWPORT_HEIGHT / 1.72F, 1);
-      this.addActor(titlePanel);
+      this.titlePanel = new LoadingTitlePanel(this, super.renderContext);
+      this.titlePanel.setSize(1009.0F, 379.0F);
+      this.repositionForViewport();
+      this.addActor(this.titlePanel);
       SpineSkeletonActor logoActor;
       (logoActor = new SpineSkeletonActor()).setRenderer(super.renderContext.getSkeletonRenderer());
       NamedPair skeletonPair = SkeletonLoader.obtainSkeleton("ui/logo", 100.0F, new SkeletonLoader.AnimationMixConfig());
@@ -50,17 +51,17 @@ public final class LoadingDialog extends SlideInDialog {
       AnimationState animState = logoActor.getAnimationState();
       String animationName = "animation";
       animState.setAnimation(0, animationName, true);
-      logoActor.setPosition(titlePanel.getWidth() / 2.0F, titlePanel.getHeight() - 50.0F, 2);
-      titlePanel.addActor(logoActor);
+      logoActor.setPosition(this.titlePanel.getWidth() / 2.0F, this.titlePanel.getHeight() - 50.0F, 2);
+      this.titlePanel.addActor(logoActor);
       LoadingDialogButton downloadButton;
       (downloadButton = new LoadingDialogButton(this, "Tải", super.renderContext)).setSize(180.0F, 60.0F);
       downloadButton.setPosition(308.5F, 106.0F);
-      titlePanel.addActor(downloadButton);
+      this.titlePanel.addActor(downloadButton);
       downloadButton.addListener(new StartDownloadClickListener(this));
       LoadingDialogButton closeButton;
       (closeButton = new LoadingDialogButton(this, "Đóng", super.renderContext)).setSize(180.0F, 60.0F);
       closeButton.setPosition(520.5F, 106.0F);
-      titlePanel.addActor(closeButton);
+      this.titlePanel.addActor(closeButton);
       closeButton.addListener(new ClickListener() {
          @Override
          public void clicked(InputEvent event, float x, float y) {
@@ -74,6 +75,12 @@ public final class LoadingDialog extends SlideInDialog {
             }
          }
       });
+   }
+
+   public final void repositionForViewport() {
+      if (this.titlePanel != null) {
+         this.titlePanel.setPosition((float)WorldConfig.VIEWPORT_WIDTH * 0.5F, (float)WorldConfig.VIEWPORT_HEIGHT / 1.72F, 1);
+      }
    }
 
    public final synchronized void startLoading(Queue<DownloadEntry> taskQueue, int totalCount, String loadingCategory) {

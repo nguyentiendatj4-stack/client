@@ -55,8 +55,11 @@ public class IOSLauncher extends IOSApplication.Delegate {
             // otherwise a window without a scene is treated as portrait and the game locks in the wrong viewport (side bars).
             @Override
             protected IOSInput createInput() {
-                if (windowScene != null) getUIWindow().setWindowScene(windowScene);
-                return super.createInput();
+                if (windowScene != null) {
+                    getUIWindow().setWindowScene(windowScene);
+                    getUIWindow().makeKeyAndVisible();
+                }
+                return new ReliableIOSInput(this);
             }
 
             @Override
@@ -99,14 +102,17 @@ public class IOSLauncher extends IOSApplication.Delegate {
             throw t;
         }
         // Soft keyboard height -> KeyboardInsets (core shifts the UI up when the focused field is covered). Hiding the keyboard also fires
-        // KeyboardWillChangeFrame (frame moves off screen -> 0).
+        // KeyboardWillChangeFrame / KeyboardWillHide (frame moves off screen -> 0).
         UIWindow.Notifications.observeKeyboardWillChangeFrame(new VoidBlock1<UIKeyboardAnimation>() {
             @Override
             public void invoke(UIKeyboardAnimation animation) {
-                double screenHeight = UIScreen.getMainScreen().getBounds().getHeight();
-                CGRect end = animation.getEndFrame();
-                if (screenHeight <= 0 || end == null) return;
-                KeyboardInsets.setHeightFraction((float) ((screenHeight - end.getMinY()) / screenHeight));
+                updateKeyboardInsetsFromFrame(animation != null ? animation.getEndFrame() : null);
+            }
+        });
+        UIWindow.Notifications.observeKeyboardWillHide(new VoidBlock1<UIKeyboardAnimation>() {
+            @Override
+            public void invoke(UIKeyboardAnimation animation) {
+                KeyboardInsets.setHeightFraction(0f);
             }
         });
         // Older builds stored downloaded data under Documents/private/var/.../<old container id>/... (see FileStorage.getStorageRoot, iOS case):
@@ -133,6 +139,34 @@ public class IOSLauncher extends IOSApplication.Delegate {
         UISceneConfiguration config = new UISceneConfiguration("Default", role);
         config.setDelegateClass(IOSSceneDelegate.class);
         return config;
+    }
+
+    private static void updateKeyboardInsetsFromFrame(CGRect endFrame) {
+        if (endFrame == null) {
+            KeyboardInsets.setHeightFraction(0f);
+            return;
+        }
+        try {
+            if (Gdx.app instanceof IOSApplication) {
+                IOSApplication app = (IOSApplication) Gdx.app;
+                if (app.getUIViewController() != null && app.getUIViewController().getView() != null) {
+                    org.robovm.apple.uikit.UIView rootView = app.getUIViewController().getView();
+                    CGRect bounds = rootView.getBounds();
+                    double viewHeight = bounds.getHeight();
+                    if (viewHeight > 0.0) {
+                        CGRect localEnd = rootView.convertRectFromView(endFrame, null);
+                        CGRect overlap = bounds.intersection(localEnd);
+                        double overlapHeight = (overlap == null || overlap.isNull() || overlap.isEmpty()) ? 0.0 : overlap.getHeight();
+                        KeyboardInsets.setHeightFraction((float) (overlapHeight / viewHeight));
+                        return;
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        double screenHeight = UIScreen.getMainScreen().getBounds().getHeight();
+        if (screenHeight <= 0.0) return;
+        KeyboardInsets.setHeightFraction((float) ((screenHeight - endFrame.getMinY()) / screenHeight));
     }
 
     private static void recordEarlyCrash(String stage, Throwable t) {

@@ -51,6 +51,18 @@ public class QuantityInputDialog extends Popup {
          .grow();
       inputTable.setSize(297.0F, 60.0F);
       inputTable.setPosition(121.0F, 160.0F);
+      inputTable.setTouchable(com.badlogic.gdx.scenes.scene2d.Touchable.enabled);
+      inputTable.addListener(new com.badlogic.gdx.scenes.scene2d.InputListener() {
+         @Override
+         public boolean touchDown(com.badlogic.gdx.scenes.scene2d.InputEvent event, float x, float y, int pointer, int button) {
+            Actor target = event.getTarget();
+            if (target != null && (target == QuantityInputDialog.this.inputField || target.isDescendantOf(QuantityInputDialog.this.inputField))) {
+               return false;
+            }
+            QuantityInputDialog.this.inputField.focusAndShowKeyboard();
+            return true;
+         }
+      });
       this.addActor(inputTable);
       this.inputField.focusTraversal = false;
       this.inputField.addListener(new QuantityInputEnterListener(this));

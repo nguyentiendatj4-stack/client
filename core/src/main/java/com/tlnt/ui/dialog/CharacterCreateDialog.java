@@ -92,9 +92,21 @@ public final class CharacterCreateDialog extends SlideInDialog {
       Table namePanel;
       (namePanel = new CharacterNameInputPanel(this, super.renderContext).pad(20.0F)).setSize(315.0F, 78.0F);
       namePanel.setPosition(501.0F, 684.0F);
+      namePanel.setTouchable(com.badlogic.gdx.scenes.scene2d.Touchable.enabled);
       this.addActor(namePanel);
       namePanel.add(this.nameInput = new StyledTextField("", super.renderContext)).grow();
       this.nameInput.setMessageText("Tên nhân vật");
+      namePanel.addListener(new com.badlogic.gdx.scenes.scene2d.InputListener() {
+         @Override
+         public boolean touchDown(com.badlogic.gdx.scenes.scene2d.InputEvent event, float x, float y, int pointer, int button) {
+            Actor target = event.getTarget();
+            if (target != null && (target == CharacterCreateDialog.this.nameInput || target.isDescendantOf(CharacterCreateDialog.this.nameInput))) {
+               return false;
+            }
+            CharacterCreateDialog.this.nameInput.focusAndShowKeyboard();
+            return true;
+         }
+      });
       CharacterCreateTextButton createButton;
       (createButton = new CharacterCreateTextButton(this, "Tạo nhân vật", super.renderContext)).setSize(169.0F, 63.0F);
       createButton.setPosition(821.0F, 691.0F);

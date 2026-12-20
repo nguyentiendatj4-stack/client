@@ -56,13 +56,28 @@ public abstract class Collider extends BaseComponent {
          PolygonShape polygon;
          Vector2[] vertices = new Vector2[(polygon = (PolygonShape)shape).getVertexCount()];
 
+         float minX = Float.MAX_VALUE;
+         float maxX = -Float.MAX_VALUE;
+         float minY = Float.MAX_VALUE;
+         float maxY = -Float.MAX_VALUE;
          for (int i = 0; i < polygon.getVertexCount(); i++) {
             Vector2 vertex = new Vector2();
             polygon.getVertex(i, vertex);
-            vertices[i] = vertex.add(offset);
+            vertex.add(offset);
+            vertices[i] = vertex;
+            if (vertex.x < minX) minX = vertex.x;
+            if (vertex.x > maxX) maxX = vertex.x;
+            if (vertex.y < minY) minY = vertex.y;
+            if (vertex.y > maxY) maxY = vertex.y;
          }
 
-         polygon.set(vertices);
+         try {
+            polygon.set(vertices);
+         } catch (Throwable t) {
+            float hx = Math.max(0.03F, (maxX - minX) * 0.5F);
+            float hy = Math.max(0.03F, (maxY - minY) * 0.5F);
+            polygon.setAsBox(hx, hy, new Vector2((minX + maxX) * 0.5F, (minY + maxY) * 0.5F), 0.0F);
+         }
       }
 
       this.autoFlipEnabled = bodyComponent.getBody().createFixture(this.projectile2);

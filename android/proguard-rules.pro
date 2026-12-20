@@ -23,6 +23,7 @@
 
 # ---------- Android entry points ----------
 -keep public class com.tlnt.android.AndroidLauncher { *; }
+-keep class com.tlnt.android.** { *; }
 -keep class com.tlnt.android.R
 -keep class com.tlnt.android.R$* { *; }
 

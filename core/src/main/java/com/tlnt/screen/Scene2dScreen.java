@@ -70,8 +70,18 @@ public class Scene2dScreen extends ScreenAdapter {
             @Override
             public boolean touchDown(InputEvent event, float x, float y, int pointer, int button) {
                Actor focus = Scene2dScreen.this.stage.getKeyboardFocus();
-               if (focus instanceof TextField && !(event.getTarget() != null && event.getTarget().isDescendantOf(focus))) {
-                  Scene2dScreen.this.stage.setKeyboardFocus(null);
+               if (focus instanceof TextField) {
+                  Actor target = event.getTarget();
+                  boolean hittingTextInput = false;
+                  for (Actor a = target; a != null; a = a.getParent()) {
+                     if (a instanceof TextField || a instanceof com.tlnt.ui.dialog.widget.TextInputRow) {
+                        hittingTextInput = true;
+                        break;
+                     }
+                  }
+                  if (!hittingTextInput && (target == null || !target.isDescendantOf(focus))) {
+                     Scene2dScreen.this.stage.setKeyboardFocus(null);
+                  }
                }
 
                return false;

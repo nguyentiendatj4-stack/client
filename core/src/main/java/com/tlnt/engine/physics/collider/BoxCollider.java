@@ -23,14 +23,18 @@ public class BoxCollider extends Collider {
       this.projectile2 = halfWidth * 2.0F;
       this.lastTemplate = halfHeight * 2.0F;
       this.offset = offset.cpy().scl(0.01F);
+      // Clamp tiny thin colliders (>= 0.03m) and use setAsBox(hx, hy, center, 0) directly so
+      // JBox2D (WebGL) never hits its linearSlop vertex-welding AssertionError on 1px walls/triggers.
+      float safeHalfW = Math.max(0.03F, halfWidth);
+      float safeHalfH = Math.max(0.03F, halfHeight);
       this.autoFlipEnabled = new PolygonShape();
-      this.autoFlipEnabled.setAsBox(halfWidth, halfHeight);
+      this.autoFlipEnabled.setAsBox(safeHalfW, safeHalfH, this.offset, 0.0F);
    }
 
    @Override
    public final void onAdded() {
       super.onAdded();
       this.getEntity().getComponent(BodyComponent.class).setBoundsSize(this.projectile2, this.lastTemplate);
-      this.createFixtureWithOffset(this.autoFlipEnabled, this.offset);
+      this.createFixture(this.autoFlipEnabled);
    }
 }

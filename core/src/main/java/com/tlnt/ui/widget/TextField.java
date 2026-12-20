@@ -29,6 +29,13 @@ import com.tlnt.thirdparty.shapedrawer.ShapeDrawer;
 import com.tlnt.ui.window.chat.widget.EnterKeySubmitListener;
 
 public class TextField extends Widget implements Disableable {
+   public interface WebKeyboardBridge {
+      void open(TextField field);
+      void close(TextField field);
+   }
+
+   public static WebKeyboardBridge webKeyboardBridge;
+
    public static final Vector2 backgroundPatch = new Vector2();
    public static final Vector2 TMP_2 = new Vector2();
    public static final Vector2 TMP_3 = new Vector2();
@@ -136,9 +143,15 @@ public class TextField extends Widget implements Disableable {
             }
 
             if (focused) {
-               TextField.this.onscreenKeyboard.show(true);
+               TextField.this.requestSoftKeyboard(true);
+               if (TextField.webKeyboardBridge != null) {
+                  TextField.webKeyboardBridge.open(TextField.this);
+               }
             } else if (!(event.getRelatedActor() instanceof TextField)) {
-               TextField.this.onscreenKeyboard.show(false);
+               TextField.this.requestSoftKeyboard(false);
+               if (TextField.webKeyboardBridge != null) {
+                  TextField.webKeyboardBridge.close(TextField.this);
+               }
             }
          }
       });
@@ -708,6 +721,53 @@ public class TextField extends Widget implements Disableable {
       return this.text;
    }
 
+   /** Applies text synced from the Mobile Web HTML input bridge while respecting filter & maxLength. */
+   public final void applyWebText(@Null String rawText) {
+      String src = rawText == null ? "" : rawText;
+      StringBuilder sb = new StringBuilder(src.length());
+      for (int i = 0; i < src.length(); i++) {
+         char c = src.charAt(i);
+         if (c == '\r' || c == '\n') {
+            continue;
+         }
+         if (this.filter != null && !this.filter.acceptChar(c)) {
+            continue;
+         }
+         if (this.maxLength > 0 && sb.length() >= this.maxLength) {
+            break;
+         }
+         sb.append(c);
+      }
+      String next = sb.toString();
+      String old = this.text == null ? "" : this.text;
+      if (!next.equals(old)) {
+         this.hasSelection = false;
+         if (this.changeText(old, next)) {
+            this.cursor = this.text.length();
+            this.updateDisplayText();
+         }
+      }
+   }
+
+   /** Dispatches Enter keyDown + keyTyped('\r') so login/chat/quantity listeners submit from Mobile Web keyboard. */
+   public final void submitWebEnter() {
+      InputEvent down = Pools.obtain(InputEvent.class);
+      down.setType(InputEvent.Type.keyDown);
+      down.setKeyCode(com.badlogic.gdx.Input.Keys.ENTER);
+      down.setTarget(this);
+      down.setStage(this.getStage());
+      this.fire(down);
+      Pools.free(down);
+
+      InputEvent typed = Pools.obtain(InputEvent.class);
+      typed.setType(InputEvent.Type.keyTyped);
+      typed.setCharacter('\r');
+      typed.setTarget(this);
+      typed.setStage(this.getStage());
+      this.fire(typed);
+      Pools.free(typed);
+   }
+
    public final boolean changeText(String text, String newText) {
       if (newText.equals(text)) {
          return false;
@@ -824,6 +884,43 @@ public class TextField extends Widget implements Disableable {
       return Character.isLetterOrDigit(this.text.charAt(index + offset));
    }
 
+   public final void requestSoftKeyboard(boolean visible) {
+      if (this.onscreenKeyboard instanceof TextField.DefaultOnscreenKeyboard) {
+         if (visible) {
+            com.badlogic.gdx.Input.OnscreenKeyboardType kbType = com.badlogic.gdx.Input.OnscreenKeyboardType.Default;
+            if (this.passwordMode) {
+               kbType = com.badlogic.gdx.Input.OnscreenKeyboardType.Password;
+            } else if (this.filter instanceof TextField.TextFieldFilter.DigitsOnlyFilter
+                  && Gdx.app != null && Gdx.app.getType() == com.badlogic.gdx.Application.ApplicationType.Android) {
+               kbType = com.badlogic.gdx.Input.OnscreenKeyboardType.NumberPad;
+            }
+            Gdx.input.setOnscreenKeyboardVisible(true, kbType);
+         } else {
+            Gdx.input.setOnscreenKeyboardVisible(false);
+         }
+      } else if (this.onscreenKeyboard != null) {
+         this.onscreenKeyboard.show(visible);
+      }
+   }
+
+   public final void focusAndShowKeyboard() {
+      if (this.disabled) {
+         return;
+      }
+      this.setCursorPosition(this.text.length());
+      Stage stage = this.getStage();
+      boolean alreadyFocused = stage != null && stage.getKeyboardFocus() == this;
+      if (stage != null) {
+         stage.setKeyboardFocus(this);
+      }
+      if (alreadyFocused || stage == null) {
+         this.requestSoftKeyboard(true);
+         if (TextField.webKeyboardBridge != null) {
+            TextField.webKeyboardBridge.open(this);
+         }
+      }
+   }
+
    public static class DefaultOnscreenKeyboard implements TextField.OnscreenKeyboard {
       @Override
       public final void show(boolean visible) {
@@ -874,12 +971,18 @@ public class TextField extends Widget implements Disableable {
          } else {
             this.setCursorPosition(x, y);
             TextField.this.selectionStart = TextField.this.cursor;
-            Stage stage;
-            if ((stage = TextField.this.getStage()) != null) {
+            Stage stage = TextField.this.getStage();
+            boolean alreadyFocused = stage != null && stage.getKeyboardFocus() == TextField.this;
+            if (stage != null) {
                stage.setKeyboardFocus(TextField.this);
             }
 
-            TextField.this.onscreenKeyboard.show(true);
+            if (alreadyFocused || stage == null) {
+               TextField.this.requestSoftKeyboard(true);
+               if (TextField.webKeyboardBridge != null) {
+                  TextField.webKeyboardBridge.open(TextField.this);
+               }
+            }
             TextField.this.hasSelection = true;
             return true;
          }

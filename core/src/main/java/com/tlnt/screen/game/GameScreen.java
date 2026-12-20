@@ -123,6 +123,19 @@ public final class GameScreen extends BaseScreen {
    }
 
    @Override
+   public final void resize(int width, int height) {
+      super.resize(width, height);
+      if (this.active != null) {
+         if (this.active.POOL != null) {
+            this.active.POOL.repositionForViewport();
+         }
+         if (this.active.POOL2 != null) {
+            this.active.POOL2.repositionForViewport();
+         }
+      }
+   }
+
+   @Override
    public final void onDispose() {
    }
 

@@ -53,7 +53,14 @@ public final class ActorDebugInspector extends InputAdapter {
       if (focus != null) {
          this.stage.screenToStageCoordinates(this.tmpStageCoords.set((float)screenX, (float)screenY));
          Actor hit = this.stage.hit(this.tmpStageCoords.x, this.tmpStageCoords.y, true);
-         if (hit == null || !hit.isDescendantOf(focus)) {
+         boolean hittingTextInput = false;
+         for (Actor a = hit; a != null; a = a.getParent()) {
+            if (a instanceof com.tlnt.ui.widget.TextField || a instanceof com.tlnt.ui.dialog.widget.TextInputRow) {
+               hittingTextInput = true;
+               break;
+            }
+         }
+         if (!hittingTextInput && (hit == null || !hit.isDescendantOf(focus))) {
             this.stage.setKeyboardFocus(null);
          }
       }

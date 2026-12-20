@@ -1,6 +1,10 @@
 package com.tlnt.ui.dialog.widget;
 
 import com.badlogic.gdx.graphics.g2d.Batch;
+import com.badlogic.gdx.scenes.scene2d.Actor;
+import com.badlogic.gdx.scenes.scene2d.InputEvent;
+import com.badlogic.gdx.scenes.scene2d.InputListener;
+import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.tlnt.engine.render.Anchor;
 import com.tlnt.engine.render.CompositeSprite;
 import com.tlnt.engine.render.RenderContext;
@@ -14,6 +18,7 @@ public final class TextInputRow extends BaseTable {
 
    public TextInputRow(String hint, RenderContext renderContext) {
       super(renderContext);
+      this.setTouchable(Touchable.enabled);
       String upPath = "ui/151";
       String downPath = "ui/152";
       String checkedPath = "ui/153";
@@ -26,6 +31,21 @@ public final class TextInputRow extends BaseTable {
       this.textField.setMessageText(hint);
       this.visibilityToggle = new InputVisibilityToggle(this, super.renderContext);
       this.visibilityToggle.addListener(new InputVisibilityClickListener(this));
+      // Tapping the padded border around the inner TextField still focuses it and opens the mobile keyboard.
+      this.addListener(new InputListener() {
+         @Override
+         public boolean touchDown(InputEvent event, float x, float y, int pointer, int button) {
+            Actor target = event.getTarget();
+            if (target != null && (target == TextInputRow.this.textField
+                  || target.isDescendantOf(TextInputRow.this.textField)
+                  || target == TextInputRow.this.visibilityToggle
+                  || target.isDescendantOf(TextInputRow.this.visibilityToggle))) {
+               return false;
+            }
+            TextInputRow.this.textField.focusAndShowKeyboard();
+            return true;
+         }
+      });
    }
 
    public final void setPasswordMode(boolean passwordMode) {

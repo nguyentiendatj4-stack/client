@@ -33,12 +33,11 @@ public class PolygonCollider extends Collider {
       }
 
       this.autoFlipEnabled = new PolygonShape();
-      this.autoFlipEnabled.set(this.projectile2);
       PolygonCollider self = this;
       float minX = Float.MAX_VALUE;
-      float maxX = Float.MIN_VALUE;
+      float maxX = -Float.MAX_VALUE;
       float minY = Float.MAX_VALUE;
-      float maxY = Float.MIN_VALUE;
+      float maxY = -Float.MAX_VALUE;
 
       for (int j = 0; j < self.projectile2.length; j += 2) {
          float x = self.projectile2[j];
@@ -60,8 +59,19 @@ public class PolygonCollider extends Collider {
          }
       }
 
-      self.lastTemplate = maxX - minX;
-      self.height = maxY - minY;
+      self.lastTemplate = Math.max(0.06F, maxX - minX);
+      self.height = Math.max(0.06F, maxY - minY);
+      try {
+         this.autoFlipEnabled.set(this.projectile2);
+      } catch (Throwable t) {
+         // JBox2D WebGL fallback for degenerate/thin map slope triangles
+         this.autoFlipEnabled.setAsBox(
+            Math.max(0.03F, (maxX - minX) * 0.5F),
+            Math.max(0.03F, (maxY - minY) * 0.5F),
+            new Vector2((minX + maxX) * 0.5F, (minY + maxY) * 0.5F),
+            0.0F
+         );
+      }
    }
 
    @Override

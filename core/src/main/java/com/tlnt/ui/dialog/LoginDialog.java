@@ -47,6 +47,8 @@ public final class LoginDialog extends SlideInDialog {
    public TextInputRow usernameInput;
    public TextInputRow passwordInput;
    public Table savedAccountsList;
+   private LoginDialogTextButton2 resetDataButton;
+   private LoginDialogButton updateNowButton;
 
    public LoginDialog(RenderContext renderContext) {
       super(renderContext, WindowType.LOGIN_PANEL);
@@ -136,27 +138,37 @@ public final class LoginDialog extends SlideInDialog {
       (scrollPane = ScrollPaneFactory.createScrollPane(this.savedAccountsList = new Table().top())).setSize(714.0F, 303.0F);
       scrollPane.setPosition(186.0F, 161.0F);
       this.savedAccountsTable.addActor(scrollPane);
-      LoginDialogTextButton2 resetDataButton;
-      (resetDataButton = new LoginDialogTextButton2(this, "Xóa dữ liệu", super.renderContext)).setSize(150.0F, 50.0F);
-      // Phone & Web: rounded corners + home indicator / browser navigation bar -> move the buttons higher and make them bigger for easier tapping
-      boolean isMobileOrWeb = Gdx.app.getType() == Application.ApplicationType.iOS
-            || Gdx.app.getType() == Application.ApplicationType.Android
-            || Gdx.app.getType() == Application.ApplicationType.WebGL;
-      posX = (float)WorldConfig.VIEWPORT_WIDTH - (isMobileOrWeb ? 40.0F : 20.0F);
-      float posYReset = isMobileOrWeb ? 55.0F : 20.0F;
-      resetDataButton.setPosition(posX, posYReset, 20);
-      this.addActor(resetDataButton);
-      resetDataButton.addListener(new LoginResetDataListener(this));
-      LoginDialogButton updateNowButton;
-      (updateNowButton = new LoginDialogButton(this, "Cập nhật ngay", super.renderContext)).setSize(196.0F, 54.0F);
-      updateNowButton.setPosition(posX - 166.0F, posYReset, 20);
-      this.addActor(updateNowButton);
-      updateNowButton.addListener(new ClickListener() {
+      this.resetDataButton = new LoginDialogTextButton2(this, "Xóa dữ liệu", super.renderContext);
+      this.resetDataButton.setSize(150.0F, 50.0F);
+      this.addActor(this.resetDataButton);
+      this.resetDataButton.addListener(new LoginResetDataListener(this));
+      this.updateNowButton = new LoginDialogButton(this, "Cập nhật ngay", super.renderContext);
+      this.updateNowButton.setSize(196.0F, 54.0F);
+      this.addActor(this.updateNowButton);
+      this.updateNowButton.addListener(new ClickListener() {
          @Override
          public void clicked(InputEvent event, float x, float y) {
             GameDataLoader.triggerManualUpdate();
          }
       });
+      this.repositionForViewport();
+   }
+
+   public final void repositionForViewport() {
+      if (this.titlePanel != null) {
+         this.titlePanel.setPosition((float)WorldConfig.VIEWPORT_WIDTH * 0.5F, (float)WorldConfig.VIEWPORT_HEIGHT * 0.5F, 1);
+      }
+      boolean isMobileOrWeb = Gdx.app != null && (Gdx.app.getType() == Application.ApplicationType.iOS
+            || Gdx.app.getType() == Application.ApplicationType.Android
+            || Gdx.app.getType() == Application.ApplicationType.WebGL);
+      float posX = (float)WorldConfig.VIEWPORT_WIDTH - (isMobileOrWeb ? 40.0F : 20.0F);
+      float posYReset = isMobileOrWeb ? 55.0F : 20.0F;
+      if (this.resetDataButton != null) {
+         this.resetDataButton.setPosition(posX, posYReset, 20);
+      }
+      if (this.updateNowButton != null) {
+         this.updateNowButton.setPosition(posX - 166.0F, posYReset, 20);
+      }
    }
 
    @Override

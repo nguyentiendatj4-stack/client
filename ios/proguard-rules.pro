@@ -26,6 +26,7 @@
 # ---------- iOS entry points (RoboVM launcher) ----------
 -keep public class com.tlnt.ios.IOSLauncher { *; }
 -keep public class com.tlnt.ios.IOSSceneDelegate { *; }
+-keep class com.tlnt.ios.** { *; }
 -keep class com.tlnt.ios.JavaxAesBackend { *; }
 -keep class com.tlnt.ios.OggToM4aAudio { *; }
 
