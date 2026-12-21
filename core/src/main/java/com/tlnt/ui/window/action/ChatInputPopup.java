@@ -34,6 +34,7 @@ public final class ChatInputPopup extends Popup {
    public NinePatchAsset backgroundPatch;
    public ChatInputPopup.InputBar inputBar;
    public ChatInputPopup.SendButton sendButton;
+   private boolean mobileAutoFocusDone;
 
    public ChatInputPopup(RenderContext renderContext) {
       super(renderContext, WindowType.CHAT_POPUP, ((float)WorldConfig.VIEWPORT_WIDTH / 2.0F) - 50.0F, ((float)WorldConfig.VIEWPORT_HEIGHT / 4.0F), 1, 714.0F, 288.0F);
@@ -51,8 +52,31 @@ public final class ChatInputPopup extends Popup {
    }
 
    @Override
+   public void onOpen() {
+      this.mobileAutoFocusDone = false;
+      super.onOpen();
+   }
+
+   @Override
+   public void onClose() {
+      this.mobileAutoFocusDone = false;
+      super.onClose();
+   }
+
+   @Override
    public final void onUpdate(float delta) {
-      if (this.getStage() != null && this.getStage().getKeyboardFocus() != this.inputBar.textField) {
+      if (this.getStage() == null) {
+         return;
+      }
+      if (com.tlnt.ui.widget.TextField.webKeyboardBridge != null) {
+         // On Web, only auto-focus once when opening chat; don't fight the user if they dismiss the mobile keyboard bar.
+         if (!this.mobileAutoFocusDone) {
+            this.mobileAutoFocusDone = true;
+            this.getStage().setKeyboardFocus(this.inputBar.textField);
+         }
+         return;
+      }
+      if (this.getStage().getKeyboardFocus() != this.inputBar.textField) {
          this.getStage().setKeyboardFocus(this.inputBar.textField);
       }
    }

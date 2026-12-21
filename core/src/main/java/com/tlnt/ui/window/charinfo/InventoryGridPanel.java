@@ -49,9 +49,10 @@ public final class InventoryGridPanel extends GamePanel {
             int[] ids = itemIds;
             idCount = itemIds.length;
 
-            for (int i = 0; i <= 0; i++) {
-               int itemId = ids[0];
-               if (slot.getItem().template.type.id == itemId) {
+            for (int i = 0; i < idCount; i++) {
+               int itemId = ids[i];
+               if (slot.getItem().template != null && slot.getItem().template.type != null
+                  && slot.getItem().template.type.id == itemId) {
                   return slot;
                }
             }

@@ -14,7 +14,14 @@ public final class AutoAvoidPlayerAndBossClickListener extends ClickListener {
 
    @Override
    public final void clicked(InputEvent event, float x, float y) {
-      Settings.autoIgnorePlayersAndBosses = this.panel.noAttackPlayersCheckbox.isChecked();
+      // Checkbox label is "Tự động đánh Boss": checked -> attack bosses (autoIgnorePlayersAndBosses = false).
+      Settings.autoIgnorePlayersAndBosses = !this.panel.noAttackPlayersCheckbox.isChecked();
+      com.tlnt.world.entity.player.PlayerEntity local = com.tlnt.world.entity.player.PlayerEntity.getInstance();
+      if (local != null && local.autoTargetController != null && local.autoTargetController.projectile
+         && com.tlnt.core.GameState.targetEntity != null
+         && !local.autoTargetController.isValidAutoTarget(com.tlnt.core.GameState.targetEntity)) {
+         com.tlnt.core.GameState.setTargetEntity(null);
+      }
       ServerPacketSender.getInstance().sendGameSettings();
    }
 }

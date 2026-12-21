@@ -79,7 +79,7 @@ public class AutoPlaySettingsPanel extends GamePanel {
          .uniform()
          .space(10.0F);
       autoAttackTable.row();
-      autoAttackTable.add(this.noAttackPlayersCheckbox = new SettingsToggleButton("Không đánh Người và Boss", super.renderContext))
+      autoAttackTable.add(this.noAttackPlayersCheckbox = new SettingsToggleButton("Tự động đánh Boss", super.renderContext))
          .height(55.0F)
          .growX()
          .uniform()
@@ -178,7 +178,10 @@ public class AutoPlaySettingsPanel extends GamePanel {
       ObjectSet<MobTemplate> nearbyTemplates = new ObjectSet<>();
 
       for (MobEntity mob : GameState.nearbyMobs) {
-         nearbyTemplates.add(mob.POOL2.template);
+         if (mob.POOL2 != null && mob.POOL2.template != null
+            && !com.tlnt.world.entity.player.component.AutoTargetController.isBossMobTemplate(mob.POOL2.template)) {
+            nearbyTemplates.add(mob.POOL2.template);
+         }
       }
 
       Array.ArrayIterator childIter = this.targetFilterTable.getChildren().iterator();
@@ -215,7 +218,7 @@ public class AutoPlaySettingsPanel extends GamePanel {
       this.autoSkillSlot4Checkbox.setChecked(Settings.autoSkillSlotEnabled[3]);
       this.autoSkillSlot5Checkbox.setChecked(Settings.autoSkillSlotEnabled[4]);
       this.autoSkillSlot6Checkbox.setChecked(Settings.autoSkillSlotEnabled[5]);
-      this.noAttackPlayersCheckbox.setChecked(Settings.autoIgnorePlayersAndBosses);
+      this.noAttackPlayersCheckbox.setChecked(com.tlnt.world.entity.player.component.AutoTargetController.isAutoBossEnabled());
       this.avoidEliteMobCheckbox.setChecked(Settings.autoAvoidEliteMobs);
       this.autoReviveCheckbox.setChecked(Settings.autoRevive);
       this.autoPickupItemsCheckbox.setChecked(Settings.autoPickupItems);

@@ -25,7 +25,7 @@ public final class ComboCounterWidget extends GamePanel {
    private static final float COMBO_TIMEOUT = 4.0F;
    private static final float CARD_W = 256.0F;
    private static final float CARD_H = 94.0F;
-   private static final float MENU_GAP = 24.0F;
+   private static final float MENU_GAP = 14.0F;
    private static ComboCounterWidget instance;
 
    private final NinePatchAsset framePatch = NinePatchAsset.obtain("ui/13", 22);
@@ -51,8 +51,8 @@ public final class ComboCounterWidget extends GamePanel {
       boolean isIOS = Gdx.app != null && Gdx.app.getType() == Application.ApplicationType.iOS;
       // Right-aligned pixel-perfect with MenuButtonPanel (right inset 15 Desktop / 120 iOS)
       float rightInset = isIOS ? 120.0F : 15.0F;
-      // MenuButtonPanel spans top (VIEWPORT_HEIGHT - 86 / -100) down 258px -> bottom = VIEWPORT_HEIGHT - 344 / -358
-      float menuBottomFromTop = (isIOS ? 100.0F : 86.0F) + 258.0F;
+      // MenuButtonPanel spans top (VIEWPORT_HEIGHT - 86 / -100) down PANEL_HEIGHT (288px)
+      float menuBottomFromTop = (isIOS ? 100.0F : 86.0F) + MenuButtonPanel.PANEL_HEIGHT;
       float targetX = (float)WorldConfig.VIEWPORT_WIDTH - rightInset - CARD_W;
       float targetY = (float)WorldConfig.VIEWPORT_HEIGHT - menuBottomFromTop - MENU_GAP - CARD_H;
       this.setPosition(targetX, targetY);

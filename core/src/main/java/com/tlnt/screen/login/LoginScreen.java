@@ -251,6 +251,16 @@ public final class LoginScreen extends BaseScreen {
             0.5F, this.debugScrollPane.POOL2.hudSkillButton3.getHeight(), this.debugScrollPane.POOL2.hudSkillButton3.getHeight() + 20.0F
          );
          ctx.drawTextureSized(TextureAsset.obtain("ui/28"), delta, hpCenterY, hpWidth, hpHeight, Anchor.CENTER);
+         ctx.drawText(FontManager.DEFAULT_FONT, "HP", delta, hpCenterY, Anchor.CENTER, 22.0F, Color.WHITE);
+         ctx.drawTextColorName(
+            FontManager.DEFAULT_FONT,
+            "Chạm vào ô HP đang nhấp nháy để gán phím tắt!",
+            (float)WorldConfig.VIEWPORT_WIDTH / 2.0F,
+            (float)WorldConfig.VIEWPORT_HEIGHT * 0.56F,
+            Anchor.CENTER,
+            26.0F,
+            "#FFF600"
+         );
       } else if (Settings.assigningMpPotionSlot) {
          ctx.drawLine(0.0F, 0.0F, (float)WorldConfig.VIEWPORT_WIDTH, (float)WorldConfig.VIEWPORT_HEIGHT, new Color(0.0F, 0.0F, 0.0F, 0.8F));
          delta = this.debugScrollPane.POOL2.mpPotionSlotButton.getX() + this.debugScrollPane.POOL2.mpPotionSlotButton.getWidth() / 2.0F;
@@ -262,6 +272,16 @@ public final class LoginScreen extends BaseScreen {
             0.5F, this.debugScrollPane.POOL2.mpPotionSlotButton.getHeight(), this.debugScrollPane.POOL2.mpPotionSlotButton.getHeight() + 20.0F
          );
          ctx.drawTextureSized(TextureAsset.obtain("ui/27"), delta, mpCenterY, mpWidth, mpHeight, Anchor.CENTER);
+         ctx.drawText(FontManager.DEFAULT_FONT, "MP", delta, mpCenterY, Anchor.CENTER, 22.0F, Color.WHITE);
+         ctx.drawTextColorName(
+            FontManager.DEFAULT_FONT,
+            "Chạm vào ô MP đang nhấp nháy để gán phím tắt!",
+            (float)WorldConfig.VIEWPORT_WIDTH / 2.0F,
+            (float)WorldConfig.VIEWPORT_HEIGHT * 0.56F,
+            Anchor.CENTER,
+            26.0F,
+            "#FFF600"
+         );
       }
 
       if (this.loginSceneController != null) {

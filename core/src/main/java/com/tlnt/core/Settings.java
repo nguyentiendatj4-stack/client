@@ -21,7 +21,7 @@ public final class Settings {
    public static int pendingKeybindIndex;
    public static int[] keybindings;
    public static boolean[] autoSkillSlotEnabled = new boolean[]{true, true, true, true, true, true};
-   public static boolean autoIgnorePlayersAndBosses;
+   public static boolean autoIgnorePlayersAndBosses = true;
    public static boolean autoAvoidEliteMobs;
    public static boolean autoRevive;
    public static boolean autoPickupItems;

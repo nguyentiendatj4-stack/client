@@ -19,6 +19,7 @@ public final class MoveToTargetAndAttackCallback implements PlayerMovementContro
          EntityType targetType;
          if ((targetType = this.interactionController.speed.getEntityType()) == EntityType.PLAYER
             && !this.interactionController.projectile.autoTargetController.canTargetPlayer((PlayerEntity)this.interactionController.speed)) {
+            this.interactionController.projectile.autoTargetController.notifyPlayerAttackBlocked((PlayerEntity)this.interactionController.speed);
             this.interactionController.speed = null;
          } else if (!this.interactionController
             .projectile

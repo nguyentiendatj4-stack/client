@@ -17,6 +17,7 @@ public final class AutoTargetAllClickListener extends ClickListener {
    public final void clicked(InputEvent event, float x, float y) {
       PlayerEntity.getInstance().autoTargetController.speed = this.panel.allTargetsCheckbox.isChecked();
       if (PlayerEntity.getInstance().autoTargetController.speed) {
+         PlayerEntity.getInstance().autoTargetController.active.clear();
          Array.ArrayIterator childIter = this.panel.targetFilterTable.getChildren().iterator();
 
          while (childIter.hasNext()) {

@@ -26,9 +26,14 @@ public final class OfflineTrainingButton extends TextButton {
       this.addListener(new ClickListener() {
          @Override
          public void clicked(InputEvent event, float x, float y) {
+            int[] templates = selectedMobTemplates();
+            if (templates == null) {
+               com.tlnt.core.GameMain.postFloatingMessage("Hãy chọn ít nhất 1 loại quái hoặc bật Tất cả / Tự động đánh Boss!");
+               return;
+            }
             // Snapshot the Settings table that is open: resend the settings (op 46) FIRST, the server uses them for the whole idle session
             ServerPacketSender.getInstance().sendGameSettings();
-            ServerPacketSender.getInstance().sendOfflineTraining(selectedMobTemplates());
+            ServerPacketSender.getInstance().sendOfflineTraining(templates);
          }
       });
    }
@@ -39,6 +44,11 @@ public final class OfflineTrainingButton extends TextButton {
          return new int[0];
       }
       ObjectSet<MobTemplate> active = player.autoTargetController.active;
+      if (active.size == 0) {
+         return com.tlnt.world.entity.player.component.AutoTargetController.isAutoBossEnabled()
+            ? new int[]{-1} // Boss-only hunting mode
+            : null;
+      }
       int[] ids = new int[active.size];
       int i = 0;
       for (MobTemplate template : active) {

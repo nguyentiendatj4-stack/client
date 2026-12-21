@@ -38,6 +38,20 @@ public final class AutoAttackButton extends ShapeButton {
       controller.projectile = (projectile != 0);
       if (controller.projectile) {
          com.tlnt.core.Settings.autoAttackAnchor.set(PlayerEntity.getInstance().getPosition()); // decompiled C3632: "Attack range" anchor
+         if (!controller.speed && !AutoTargetController.isAutoBossEnabled()) {
+            boolean hasMatchingMob = false;
+            if (controller.active.size > 0 && com.tlnt.core.GameState.nearbyMobs != null) {
+               for (com.tlnt.world.entity.mob.MobEntity m : com.tlnt.core.GameState.nearbyMobs) {
+                  if (m != null && m.POOL2 != null && controller.active.contains(m.POOL2.template)) {
+                     hasMatchingMob = true;
+                     break;
+                  }
+               }
+            }
+            if (!hasMatchingMob) {
+               com.tlnt.core.GameMain.postFloatingMessage("Chưa chọn quái ở khu này! Mở Cài đặt → Tự động đánh để chọn quái hoặc bật Tự động đánh Boss.");
+            }
+         }
       }
       if (controller.projectile && PlayerEntity.getInstance().offscreenArrow != null) {
          PlayerEntity.getInstance().offscreenArrow.setAutoPathing(false); // decompiled C3632: auto-attack replaces auto-pathing

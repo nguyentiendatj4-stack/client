@@ -39,8 +39,6 @@ public final class TutorialAutoPlaySettingsStep extends LoginSceneObject {
                super.targetButton = autoPanel.autoSkillSlot5Checkbox;
             } else if (!autoPanel.autoSkillSlot6Checkbox.isChecked()) {
                super.targetButton = autoPanel.autoSkillSlot6Checkbox;
-            } else if (!autoPanel.noAttackPlayersCheckbox.isChecked()) {
-               super.targetButton = autoPanel.noAttackPlayersCheckbox;
             } else if (!autoPanel.autoPickupItemsCheckbox.isChecked()) {
                super.targetButton = autoPanel.autoPickupItemsCheckbox;
             } else if (!autoPanel.autoUseStaminaItemCheckbox.isChecked()) {

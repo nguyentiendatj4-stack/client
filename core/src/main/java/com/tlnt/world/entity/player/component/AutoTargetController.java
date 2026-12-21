@@ -25,9 +25,75 @@ public final class AutoTargetController extends BaseComponent {
    public Array<LearnedSkill> projectile2 = new Array<>();
    public long lastTemplate;
    private long lastAutoSkillSwitchTime;
+   private long lastPkBlockedNoticeTime;
    /** Target that cannot be reached (stuck on terrain) -> time it may be selected again. */
    private final ObjectMap<WorldEntity, Long> unreachableUntil = new ObjectMap<>();
    private static final long UNREACHABLE_MS = 5_000L;
+
+   /** True when the player explicitly enabled "Tự động đánh Boss" (stored inverted in autoIgnorePlayersAndBosses for op 46 wire compatibility). */
+   public static boolean isAutoBossEnabled() {
+      return !Settings.autoIgnorePlayersAndBosses;
+   }
+
+   /** Humanoid Boss spawned as PlayerEntity (AltarBoss / Spirit World Boss / Linh Thần / Cổ Thần). Excludes real players and companion pets/escorts. */
+   public static boolean isHumanoidBoss(PlayerEntity other) {
+      return other != null
+         && other.POOL2 != null
+         && other.isMountClass()
+         && other.POOL2.showHealthBar
+         && other.getId() < 0
+         && other.getId() > Integer.MIN_VALUE / 4;
+   }
+
+   /** Mob-type World Boss / Dungeon Boss template (base variant idx 0 has showHealthBar == true: Sơn Mộc Hộ Pháp, Vệ Thần..., Hắc Thần Linh Mộc). */
+   public static boolean isBossMobTemplate(MobTemplate template) {
+      return template != null
+         && template.variants != null
+         && template.variants.length > 0
+         && template.variants[0] != null
+         && template.variants[0].showHealthBar;
+   }
+
+   public static boolean isBossMob(MobEntity mob) {
+      return mob != null && mob.POOL2 != null && isBossMobTemplate(mob.POOL2.template);
+   }
+
+   private boolean withinAutoRange(WorldEntity entity) {
+      return Settings.autoAttackRange == 0
+         || entity.getPosition().dst(Settings.autoAttackAnchor) <= Settings.autoAttackRange / 100.0F;
+   }
+
+   /**
+    * Strict auto-combat target filter:
+    * - NEVER auto-targets real players (PvP requires turning on PK flag and manual attack).
+    * - Bosses (both Humanoid Bosses and Mob Bosses) are ONLY targeted when "Tự động đánh Boss" is ON.
+    * - Normal mobs are ONLY targeted if "Tất cả" is checked OR their MobTemplate is explicitly selected,
+    *   respecting "Né siêu quái" and "Phạm vi đánh".
+    */
+   public final boolean isValidAutoTarget(WorldEntity target) {
+      if (target == null || target.isDead() || this.isUnreachable(target)) {
+         return false;
+      }
+      if (target.getEntityType() == EntityType.PLAYER) {
+         PlayerEntity other = (PlayerEntity)target;
+         return isAutoBossEnabled()
+            && isHumanoidBoss(other)
+            && !other.isLocalPlayer()
+            && this.withinAutoRange(other);
+      }
+      if (target.getEntityType() == EntityType.MOB) {
+         MobEntity mob = (MobEntity)target;
+         if (mob.POOL2 == null || mob.POOL2.template == null || !this.withinAutoRange(mob)) {
+            return false;
+         }
+         if (isBossMob(mob)) {
+            return isAutoBossEnabled();
+         }
+         return (this.speed || this.active.contains(mob.POOL2.template))
+            && (!Settings.autoAvoidEliteMobs || mob.POOL2.variantIndex == 0);
+      }
+      return false;
+   }
 
    /**
     * Target standing somewhere unreachable (e.g. a mob below solid ground with the player above): skipped for {@link #UNREACHABLE_MS}. Auto
@@ -64,62 +130,42 @@ public final class AutoTargetController extends BaseComponent {
             AutoTargetController controller = this;
             if (this.projectile) {
                WorldEntity target = GameState.targetEntity;
-               if (GameState.targetEntity != null) {
-                  if (target.getEntityType() == EntityType.NPC) {
-                     GameState.setTargetEntity(null);
-                     target = null;
-                  } else if (target.isDead()) {
-                     target = null;
-                  } else if (this.isUnreachable(target)) {
-                     target = null;
-                  } else if (target.getEntityType() != EntityType.PLAYER && target.getEntityType() != EntityType.MOB) {
-                     target = null;
-                  } else if (target.getEntityType() == EntityType.PLAYER && Settings.autoIgnorePlayersAndBosses) {
-                     target = null;
-                  } else if (target.getEntityType() == EntityType.MOB && !this.speed && !this.active.contains(((MobEntity)target).POOL2.template)) {
-                     target = null;
-                  }
+               if (target != null && !this.isValidAutoTarget(target)) {
+                  GameState.setTargetEntity(null);
+                  target = null;
                }
 
                if (target == null) {
                   float nearestDist = Float.MAX_VALUE;
-                  Object nearest = null;
+                  WorldEntity nearest = null;
 
-                  for (PlayerEntity otherPlayer : GameState.nearbyPlayers) {
-                     float playerDist;
-                     if (!Settings.autoIgnorePlayersAndBosses
-                        && !otherPlayer.isLocalPlayer()
-                        && !otherPlayer.isDead()
-                        && !controller.isUnreachable(otherPlayer)
-                        && controller.canTargetPlayer(otherPlayer)
-                        && (playerDist = otherPlayer.distanceTo(PlayerEntity.getInstance())) < nearestDist) {
-                        nearestDist = playerDist;
-                        nearest = otherPlayer;
-                     }
-                  }
-
-                  if (nearest == null) {
-                     Array.ArrayIterator mobIterator = GameState.nearbyMobs.iterator();
-
-                     while (mobIterator.hasNext()) {
-                        MobEntity mob;
-                        float mobDist;
-                        if (!(mob = (MobEntity)mobIterator.next()).isDead()
-                           && !controller.isUnreachable(mob)
-                           && (controller.speed || controller.active.contains(mob.POOL2.template))
-                           && (!Settings.autoAvoidEliteMobs || mob.POOL2.variantIndex == 0)
-                           && (Settings.autoAttackRange == 0 // "Attack range" around the spot where auto-attack was enabled (decompiled C3541, Box2D units = px / 100)
-                              || mob.getPosition().dst(Settings.autoAttackAnchor) <= Settings.autoAttackRange / 100.0F)
-                           && (mobDist = mob.distanceTo(PlayerEntity.getInstance())) < nearestDist) {
-                           nearestDist = mobDist;
-                           nearest = mob;
+                  // 1) Humanoid Bosses (only when "Tự động đánh Boss" is explicitly enabled; NEVER real players).
+                  if (isAutoBossEnabled()) {
+                     for (PlayerEntity otherPlayer : GameState.nearbyPlayers) {
+                        float bossDist;
+                        if (controller.isValidAutoTarget(otherPlayer)
+                           && (bossDist = otherPlayer.distanceTo(PlayerEntity.getInstance())) < nearestDist) {
+                           nearestDist = bossDist;
+                           nearest = otherPlayer;
                         }
                      }
                   }
 
+                  // 2) Eligible Mobs (selected normal mobs, plus Mob Bosses ONLY when "Tự động đánh Boss" is enabled).
+                  Array.ArrayIterator mobIterator = GameState.nearbyMobs.iterator();
+                  while (mobIterator.hasNext()) {
+                     MobEntity mob = (MobEntity)mobIterator.next();
+                     float mobDist;
+                     if (controller.isValidAutoTarget(mob)
+                        && (mobDist = mob.distanceTo(PlayerEntity.getInstance())) < nearestDist) {
+                        nearestDist = mobDist;
+                        nearest = mob;
+                     }
+                  }
+
                   if (nearest != null) {
-                     GameState.setTargetEntity((WorldEntity)nearest);
-                     target = (WorldEntity)nearest;
+                     GameState.setTargetEntity(nearest);
+                     target = nearest;
                   }
                }
 
@@ -273,86 +319,70 @@ public final class AutoTargetController extends BaseComponent {
    }
 
    public final boolean canTargetPlayer(PlayerEntity other) {
+      if (other == null || other.POOL2 == null || other.isLocalPlayer()) {
+         return false;
+      }
+      // Humanoid Bosses (AltarBoss / Spirit World Boss) are always attackable manually regardless of PK flag.
+      if (isHumanoidBoss(other)) {
+         return true;
+      }
+      // Companion pets & escort entities (classId == 8 without boss health bar) can never be attacked.
+      if (other.isMountClass()) {
+         return false;
+      }
+      // Active Duel (op 41): always allowed between the two duelists.
       if (this.autoFlipEnabled.POOL2.isInParty && this.autoFlipEnabled.POOL2.partyLeaderId == other.getId()) {
          return true;
-      } else {
-         FactionStatus.FactionType myFaction = this.autoFlipEnabled.POOL2.factionStatus.faction;
-         FactionStatus.FactionType otherFaction = other.POOL2.factionStatus.faction;
-         boolean myIsEnemy = this.autoFlipEnabled.POOL2.isEnemy;
-         boolean otherIsEnemy = other.POOL2.isEnemy;
-         switch (myFaction) {
-            case NEUTRAL:
-               if (myIsEnemy && !other.isMountClass()) {
-                  return false;
-               } else {
-                  switch (otherFaction) {
-                     case FACTION_B:
-                        return true;
-                     default:
-                        return false;
-                  }
-               }
-            case FACTION_A:
-               switch (otherFaction) {
-                  case FACTION_A:
-                     if (this.autoFlipEnabled.POOL2.partyId != -1 && this.autoFlipEnabled.POOL2.partyId == other.POOL2.partyId) {
-                        return false;
-                     }
-
-                     return true;
-                  case FACTION_B:
-                     if (myIsEnemy) {
-                        return false;
-                     }
-
-                     return true;
-                  default:
-                     return false;
-               }
-            case FACTION_C:
-               switch (otherFaction) {
-                  case FACTION_C:
-                     if (this.autoFlipEnabled.POOL2.guildId != -1
-                        && this.autoFlipEnabled.POOL2.guildId == other.POOL2.guildId) {
-                        return false;
-                     }
-
-                     return true;
-                  case FACTION_B:
-                     if (myIsEnemy) {
-                        return false;
-                     }
-
-                     return true;
-                  default:
-                     return false;
-               }
-            case FACTION_B:
-               switch (otherFaction) {
-                  case NEUTRAL:
-                     if (otherIsEnemy) {
-                        return false;
-                     }
-
-                     return true;
-                  case FACTION_A:
-                     if (otherIsEnemy) {
-                        return false;
-                     }
-
-                     return true;
-                  case FACTION_C:
-                     if (otherIsEnemy) {
-                        return false;
-                     }
-
-                     return true;
-                  default:
-                     return true;
-               }
-            default:
+      }
+      FactionStatus.FactionType myFaction = this.autoFlipEnabled.POOL2.factionStatus.faction;
+      FactionStatus.FactionType otherFaction = other.POOL2.factionStatus.faction;
+      boolean myIsEnemy = this.autoFlipEnabled.POOL2.isEnemy;
+      boolean otherIsEnemy = other.POOL2.isEnemy;
+      if (myIsEnemy || otherIsEnemy) {
+         return false;
+      }
+      switch (myFaction) {
+         case NEUTRAL:
+            // Chưa bật cờ PK (Hòa bình) -> KHÔNG đánh được người chơi khác!
+            return false;
+         case FACTION_A:
+            // Cờ Tổ đội: đánh người đã bật cờ khác tổ đội.
+            if (otherFaction == FactionStatus.FactionType.NEUTRAL) {
                return false;
-         }
+            }
+            return this.autoFlipEnabled.POOL2.partyId == -1
+               || this.autoFlipEnabled.POOL2.partyId != other.POOL2.partyId;
+         case FACTION_C:
+            // Cờ Bộ lạc: đánh người đã bật cờ khác bộ lạc.
+            if (otherFaction == FactionStatus.FactionType.NEUTRAL) {
+               return false;
+            }
+            return this.autoFlipEnabled.POOL2.guildId == -1
+               || this.autoFlipEnabled.POOL2.guildId != other.POOL2.guildId;
+         case FACTION_B:
+            // Cờ Thử thách (Đồ sát): đã bật cờ đỏ, đánh được người chơi khác.
+            return true;
+         default:
+            return false;
+      }
+   }
+
+   /** Shows a clear, rate-limited floating message when manual PvP is blocked by PK flag rules. */
+   public final void notifyPlayerAttackBlocked(PlayerEntity other) {
+      if (this.projectile || other == null || other.POOL2 == null || other.isMountClass()) {
+         return;
+      }
+      if (!GameUtils.hasElapsed(this.lastPkBlockedNoticeTime, 1500)) {
+         return;
+      }
+      this.lastPkBlockedNoticeTime = System.currentTimeMillis();
+      FactionStatus.FactionType myFaction = this.autoFlipEnabled.POOL2.factionStatus.faction;
+      if (myFaction == FactionStatus.FactionType.NEUTRAL) {
+         GameMain.postFloatingMessage("Hãy bật cờ PK trước khi tấn công người chơi khác!");
+      } else if (other.POOL2.factionStatus.faction == FactionStatus.FactionType.NEUTRAL) {
+         GameMain.postFloatingMessage("Mục tiêu đang ở chế độ Hòa bình! Hãy bật cờ Thử thách hoặc đợi mục tiêu bật cờ.");
+      } else {
+         GameMain.postFloatingMessage("Không thể tấn công mục tiêu này ở trạng thái cờ hiện tại!");
       }
    }
 

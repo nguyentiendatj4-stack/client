@@ -153,6 +153,12 @@ public final class InteractionController extends BaseComponent {
                      return;
                   }
 
+                  if (target.getEntityType() == EntityType.PLAYER
+                     && !this.projectile.autoTargetController.canTargetPlayer((PlayerEntity)target)) {
+                     this.projectile.autoTargetController.notifyPlayerAttackBlocked((PlayerEntity)target);
+                     return;
+                  }
+
                   if (target != null && !target.isDead()) {
                      this.speed = target;
                      SkillLevelData level = GameState.selectedSkill.levelData;
